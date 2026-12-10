@@ -1,4 +1,5 @@
 import logo from '../assets/brand/Logo.png'
+import whiteLogo from '../assets/brand/Logo_white.png'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faChartLine,
@@ -34,7 +35,11 @@ export default function Sidebar({ theme, onToggleTheme }) {
         aria-label="LaundryFlow dashboard"
         className="flex items-center md:px-2"
       >
-        <img src={logo} alt="LaundryFlow" className="h-auto w-44" />
+        <img
+          src={theme === 'dark' ? whiteLogo : logo}
+          alt="LaundryFlow"
+          className="h-auto w-44"
+        />
       </a>
 
       <nav aria-label="Main navigation" className="mt-6 md:mt-10">
