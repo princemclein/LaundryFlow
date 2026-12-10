@@ -1,4 +1,4 @@
-import logo from '../assets/brand/logo.png'
+import logo from '../assets/brand/Logo.png'
 
 const navigationItems = [
   { label: 'Dashboard', href: '#dashboard', active: true },
@@ -6,6 +6,12 @@ const navigationItems = [
   { label: 'Customers', href: '#customers' },
   { label: 'Services', href: '#services' },
   { label: 'Reports', href: '#reports' },
+]
+
+const accountItems = [
+  { label: 'Customer Feedback', href: '#customer-feedback' },
+  { label: 'Settings', href: '#settings' },
+  { label: 'Logout', href: '#logout' },
 ]
 
 export default function Sidebar() {
@@ -20,7 +26,7 @@ export default function Sidebar() {
       </a>
 
       <nav aria-label="Main navigation" className="mt-6 md:mt-10">
-        <p className="mb-3 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted md:block">
+        <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
           Workspace
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
@@ -41,6 +47,24 @@ export default function Sidebar() {
                     className="mr-2 h-1.5 w-1.5 rounded-full bg-accent"
                   />
                 )}
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label="Account navigation" className="mt-6 md:mt-auto">
+        <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
+          Account
+        </p>
+        <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
+          {accountItems.map(({ label, href }) => (
+            <li key={label} className="shrink-0">
+              <a
+                href={href}
+                className="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-heading"
+              >
                 {label}
               </a>
             </li>
