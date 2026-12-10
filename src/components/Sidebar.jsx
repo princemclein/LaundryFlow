@@ -1,17 +1,28 @@
 import logo from '../assets/brand/Logo.png'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
+  faChartLine,
+  faComments,
+  faGaugeHigh,
+  faGear,
+  faClipboardList,
+  faRightFromBracket,
+  faSoap,
+  faUsers,
+} from '@fortawesome/free-solid-svg-icons'
 
 const navigationItems = [
-  { label: 'Dashboard', href: '#dashboard', active: true },
-  { label: 'Orders', href: '#orders' },
-  { label: 'Customers', href: '#customers' },
-  { label: 'Services', href: '#services' },
-  { label: 'Reports', href: '#reports' },
+  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh, active: true },
+  { label: 'Orders', href: '#orders', icon: faClipboardList },
+  { label: 'Customers', href: '#customers', icon: faUsers },
+  { label: 'Services', href: '#services', icon: faSoap },
+  { label: 'Reports', href: '#reports', icon: faChartLine },
 ]
 
 const accountItems = [
-  { label: 'Customer Feedback', href: '#customer-feedback' },
-  { label: 'Settings', href: '#settings' },
-  { label: 'Logout', href: '#logout' },
+  { label: 'Customer Feedback', href: '#customer-feedback', icon: faComments },
+  { label: 'Settings', href: '#settings', icon: faGear },
+  { label: 'Logout', href: '#logout', icon: faRightFromBracket },
 ]
 
 export default function Sidebar() {
@@ -30,7 +41,7 @@ export default function Sidebar() {
           Workspace
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {navigationItems.map(({ label, href, active }) => (
+          {navigationItems.map(({ label, href, icon, active }) => (
             <li key={label} className="shrink-0">
               <a
                 href={href}
@@ -41,12 +52,7 @@ export default function Sidebar() {
                     : 'text-muted hover:bg-background hover:text-heading'
                 }`}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="mr-2 h-1.5 w-1.5 rounded-full bg-accent"
-                  />
-                )}
+                <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
                 {label}
               </a>
             </li>
@@ -59,12 +65,13 @@ export default function Sidebar() {
           Account
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {accountItems.map(({ label, href }) => (
+          {accountItems.map(({ label, href, icon }) => (
             <li key={label} className="shrink-0">
               <a
                 href={href}
                 className="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-heading"
               >
+                <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
                 {label}
               </a>
             </li>
