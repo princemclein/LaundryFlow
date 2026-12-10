@@ -10,6 +10,7 @@ import {
   faSoap,
   faUsers,
 } from '@fortawesome/free-solid-svg-icons'
+import DisplayToggle from './DisplayToggle'
 
 const navigationItems = [
   { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh, active: true },
@@ -25,7 +26,7 @@ const accountItems = [
   { label: 'Logout', href: '#logout', icon: faRightFromBracket },
 ]
 
-export default function Sidebar() {
+export default function Sidebar({ theme, onToggleTheme }) {
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:min-h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
       <a
@@ -78,6 +79,8 @@ export default function Sidebar() {
           ))}
         </ul>
       </nav>
+
+      <DisplayToggle theme={theme} onToggle={onToggleTheme} />
     </aside>
   )
 }

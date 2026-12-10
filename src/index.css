@@ -13,3 +13,18 @@
   --color-muted: #64748B;
   --color-border: #E2E8F0;
 }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-brand: #8CE8D8;
+  --color-accent-light: #173B3A;
+  --color-background: #111827;
+  --color-surface: #1F2937;
+  --color-heading: #F3F4F6;
+  --color-muted: #9CA3AF;
+  --color-border: #374151;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
