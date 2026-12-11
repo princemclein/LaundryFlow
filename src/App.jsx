@@ -8,6 +8,15 @@ const dashboardStats = [
   { label: 'Sales Today' },
 ];
 
+const orderStatuses = [
+  'Received',
+  'Washing',
+  'Drying',
+  'Folding and Packaging',
+  'Ready for Pickup',
+  'On Hold',
+];
+
 export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
@@ -52,6 +61,29 @@ export default function App() {
               <p className="mt-1 text-xs text-muted">Live data not connected</p>
             </article>
           ))}
+        </section>
+
+        <section aria-labelledby="status-heading" className="mt-8">
+          <div className="mb-4">
+            <h2 id="status-heading" className="font-semibold">
+              Order status
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Orders grouped by their current processing stage.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            {orderStatuses.map((status) => (
+              <article
+                key={status}
+                className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              >
+                <h3 className="text-sm font-medium text-muted">{status}</h3>
+                <p className="mt-4 text-2xl font-semibold text-heading">N/A</p>
+                <p className="mt-1 text-xs text-muted">Live data not connected</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section
