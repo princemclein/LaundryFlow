@@ -129,6 +129,23 @@ export default function App() {
             </table>
           </div>
         </section>
+
+        <section
+          aria-labelledby="activity-heading"
+          className="mt-8 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+        >
+          <div className="border-b border-border px-5 py-4">
+            <h2 id="activity-heading" className="font-semibold">
+              Recent activity
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              New orders, status updates, and payments.
+            </p>
+          </div>
+          <p className="px-5 py-12 text-center text-sm text-muted">
+            Activity updates will appear here.
+          </p>
+        </section>
       </main>
     </div>
   );
