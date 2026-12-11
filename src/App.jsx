@@ -3,6 +3,10 @@ import Sidebar from './components/Sidebar';
 import AttentionOrdersPage, {
   AttentionOrdersTable,
 } from './components/AttentionOrders';
+import RecentActivityPage, {
+  RecentActivitySection,
+} from './components/RecentActivity';
+import { pageFromHash } from './utils/pageFromHash';
 
 const dashboardStats = [
   { label: 'Active Orders' },
@@ -25,9 +29,7 @@ export default function App() {
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
   const [activePage, setActivePage] = useState(() =>
-    window.location.hash === '#attention-orders'
-      ? 'attention-orders'
-      : 'dashboard',
+    pageFromHash(window.location.hash),
   );
 
   useEffect(() => {
@@ -37,11 +39,7 @@ export default function App() {
 
   useEffect(() => {
     const handleHashChange = () => {
-      setActivePage(
-        window.location.hash === '#attention-orders'
-          ? 'attention-orders'
-          : 'dashboard',
-      );
+      setActivePage(pageFromHash(window.location.hash));
     };
 
     window.addEventListener('hashchange', handleHashChange);
@@ -57,6 +55,8 @@ export default function App() {
       <Sidebar theme={theme} onToggleTheme={toggleTheme} />
       {activePage === 'attention-orders' ? (
         <AttentionOrdersPage />
+      ) : activePage === 'recent-activity' ? (
+        <RecentActivityPage />
       ) : (
         <main className="min-w-0 flex-1 p-5 md:p-8">
           <header className="mb-8">
@@ -138,22 +138,7 @@ export default function App() {
             <AttentionOrdersTable preview />
           </section>
 
-          <section
-            aria-labelledby="activity-heading"
-            className="mt-8 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
-          >
-            <div className="border-b border-border px-5 py-4">
-              <h2 id="activity-heading" className="font-semibold">
-                Recent activity
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                New orders, status updates, and payments.
-              </p>
-            </div>
-            <p className="px-5 py-12 text-center text-sm text-muted">
-              Activity updates will appear here.
-            </p>
-          </section>
+          <RecentActivitySection />
         </main>
       )}
     </div>
