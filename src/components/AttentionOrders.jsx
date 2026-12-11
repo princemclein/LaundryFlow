@@ -1,6 +1,23 @@
-export function AttentionOrdersTable() {
+import { useState } from 'react';
+import {
+  getPageItems,
+  ORDERS_PER_PAGE,
+  shouldPaginateOrders,
+} from '../utils/pagination';
+
+const PREVIEW_LIMIT = 5;
+
+export function AttentionOrdersTable({ orders = [], preview = false }) {
+  const [page, setPage] = useState(1);
+  const pageCount = Math.ceil(orders.length / ORDERS_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(pageCount, 1));
+  const visibleOrders = preview
+    ? orders.slice(0, PREVIEW_LIMIT)
+    : getPageItems(orders, currentPage);
+
   return (
-    <div className="overflow-x-auto">
+    <div>
+      <div className="overflow-x-auto">
       <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="bg-background text-xs uppercase tracking-wide text-muted">
           <tr>
@@ -22,18 +39,64 @@ export function AttentionOrdersTable() {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td colSpan={5} className="px-5 py-12 text-center text-muted">
-              Order records will appear here once connected.
-            </td>
-          </tr>
+          {orders.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="px-5 py-12 text-center text-muted">
+                Order records will appear here once connected.
+              </td>
+            </tr>
+          ) : (
+            visibleOrders.map((order) => (
+              <tr
+                key={order.trackingNumber}
+                className="border-t border-border"
+              >
+                <td className="px-5 py-4 font-medium">
+                  {order.trackingNumber}
+                </td>
+                <td className="px-5 py-4">{order.customerName}</td>
+                <td className="px-5 py-4">{order.status}</td>
+                <td className="px-5 py-4">{order.estimatedCompletion}</td>
+                <td className="px-5 py-4">{order.balanceDue}</td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
+      </div>
+      {!preview && shouldPaginateOrders(orders.length) && (
+      <nav
+        aria-label="Attention orders pagination"
+        className="flex items-center justify-between border-t border-border px-5 py-3"
+      >
+        <p className="text-sm text-muted" aria-live="polite">
+          Page {currentPage} of {pageCount}
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setPage(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => setPage(currentPage + 1)}
+            disabled={currentPage === pageCount}
+            className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      </nav>
+      )}
     </div>
   );
 }
 
-export default function AttentionOrdersPage() {
+export default function AttentionOrdersPage({ orders = [] }) {
   return (
     <main className="min-w-0 flex-1 p-5 md:p-8">
       <a
@@ -52,7 +115,7 @@ export default function AttentionOrdersPage() {
         aria-label="All orders needing attention"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <AttentionOrdersTable />
+        <AttentionOrdersTable orders={orders} />
       </section>
     </main>
   );

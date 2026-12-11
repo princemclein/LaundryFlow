@@ -135,7 +135,7 @@ export default function App() {
                 View all
               </a>
             </div>
-            <AttentionOrdersTable />
+            <AttentionOrdersTable preview />
           </section>
 
           <section
