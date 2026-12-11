@@ -53,6 +53,50 @@ export default function App() {
             </article>
           ))}
         </section>
+
+        <section
+          aria-labelledby="attention-heading"
+          className="mt-8 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+        >
+          <div className="border-b border-border px-5 py-4">
+            <h2 id="attention-heading" className="font-semibold">
+              Orders needing attention
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Keep track of processing, pickup, and outstanding balances.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="bg-background text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Tracking number
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Customer
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Est. completion
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Balance due
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center text-muted">
+                    Order records will appear here once connected.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   );
