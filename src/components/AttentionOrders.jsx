@@ -98,7 +98,7 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
 
 export default function AttentionOrdersPage({ orders = [] }) {
   return (
-    <main className="min-w-0 flex-1 p-5 md:p-8">
+    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
       <a
         href="#dashboard"
         className="text-sm font-medium text-brand hover:underline"

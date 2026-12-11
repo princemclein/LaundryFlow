@@ -29,7 +29,7 @@ const accountItems = [
 
 export default function Sidebar({ theme, onToggleTheme }) {
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:min-h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
+    <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:fixed md:inset-y-0 md:left-0 md:h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
       <a
         href="#dashboard"
         aria-label="LaundryFlow dashboard"

@@ -51,14 +51,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-heading transition-colors md:flex">
+    <div className="min-h-screen bg-background text-heading transition-colors md:flex md:h-screen md:overflow-hidden">
       <Sidebar theme={theme} onToggleTheme={toggleTheme} />
       {activePage === 'attention-orders' ? (
         <AttentionOrdersPage />
       ) : activePage === 'recent-activity' ? (
         <RecentActivityPage />
       ) : (
-        <main className="min-w-0 flex-1 p-5 md:p-8">
+        <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
           <header className="mb-8">
             <h1 className="text-2xl font-semibold">Dashboard</h1>
             <p className="mt-1 text-sm text-muted">
