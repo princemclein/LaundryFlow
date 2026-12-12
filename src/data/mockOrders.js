@@ -139,10 +139,40 @@ export const mockOrders = [
   },
 ];
 
-export function updateOrderStatus(orders, trackingNumber, newStatus) {
-  return orders.map((order) =>
-    order.trackingNumber === trackingNumber
-      ? { ...order, orderStatus: newStatus }
-      : order,
-  );
+export function createInitialStatusHistory(order) {
+  return [
+    {
+      previousStatus: null,
+      newStatus: order.orderStatus,
+      changedAt: `${order.receivedAt}T09:00:00`,
+      actor: 'System',
+    },
+  ];
+}
+
+export function updateOrderStatus(
+  orders,
+  trackingNumber,
+  newStatus,
+  changedAt = new Date().toISOString(),
+  actor = 'Admin',
+) {
+  return orders.map((order) => {
+    if (order.trackingNumber !== trackingNumber) return order;
+
+    const history = order.statusHistory ?? createInitialStatusHistory(order);
+    return {
+      ...order,
+      orderStatus: newStatus,
+      statusHistory: [
+        {
+          previousStatus: order.orderStatus,
+          newStatus,
+          changedAt,
+          actor,
+        },
+        ...history,
+      ],
+    };
+  });
 }

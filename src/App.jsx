@@ -8,7 +8,7 @@ import RecentActivityPage, {
 } from './components/RecentActivity';
 import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
-import { mockOrders } from './data/mockOrders';
+import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
 const dashboardStats = [
@@ -35,6 +35,7 @@ export default function App() {
     mockOrders.map((order) => ({
       ...order,
       services: order.services.map((service) => ({ ...service })),
+      statusHistory: order.statusHistory ?? createInitialStatusHistory(order),
     })),
   );
   const [route, setRoute] = useState(() =>

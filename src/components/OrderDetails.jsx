@@ -23,6 +23,18 @@ function DetailItem({ label, value }) {
   );
 }
 
+function formatHistoryDate(changedAt) {
+  if (!changedAt) return 'Date not available';
+
+  const date = new Date(changedAt);
+  if (Number.isNaN(date.getTime())) return changedAt;
+
+  return new Intl.DateTimeFormat('en-PH', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
 export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) {
   const order = orders.find((item) => item.trackingNumber === trackingNumber);
   const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
@@ -179,6 +191,40 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
             <DetailItem label="Outstanding Balance" value={order.outstandingBalance} />
             <DetailItem label="Payment Status" value={order.paymentStatus} />
           </dl>
+        </section>
+
+        <section aria-labelledby="status-history" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
+          <h2 id="status-history" className="mb-5 font-semibold">Status History</h2>
+          {order.statusHistory?.length ? (
+            <ol className="space-y-5">
+              {order.statusHistory.map((entry, index) => (
+                <li key={`${entry.changedAt}-${entry.newStatus}-${index}`} className="relative flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 h-3 w-3 shrink-0 rounded-full border-2 border-accent bg-surface"
+                  />
+                  <div className="min-w-0 border-b border-border pb-5 last:border-b-0">
+                    <p className="text-sm font-medium text-heading">
+                      {entry.previousStatus ? (
+                        <>
+                          {entry.previousStatus}
+                          <span className="mx-2 text-muted">to</span>
+                        </>
+                      ) : null}
+                      {entry.newStatus}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      {formatHistoryDate(entry.changedAt)}
+                      <span className="mx-2">-</span>
+                      {entry.actor || 'Unknown actor'}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="py-8 text-center text-sm text-muted">No status history available.</p>
+          )}
         </section>
       </div>
     </main>
