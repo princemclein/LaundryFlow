@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterOrders } from './filterOrders.js';
+import { filterOrders, findOrderByTrackingNumber } from './filterOrders.js';
 
 const orders = [
   { trackingNumber: 'LF-2026-001', customer: 'Maria Santos', orderStatus: 'Received', receivedAt: '2026-12-12' },
@@ -104,5 +104,16 @@ test('rejects an end date before the start date', () => {
   assert.deepEqual(
     filterOrders(orders, '', 'All Statuses', '2026-12-12', '2026-12-08'),
     [],
+  );
+});
+
+test('finds each order by its own tracking number', () => {
+  assert.equal(
+    findOrderByTrackingNumber(orders, 'LF-2026-002'),
+    orders[1],
+  );
+  assert.equal(
+    findOrderByTrackingNumber(orders, 'LF-2026-001'),
+    orders[0],
   );
 });

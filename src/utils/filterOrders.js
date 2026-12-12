@@ -22,3 +22,7 @@ export function filterOrders(
     return matchesSearch && matchesStatus && matchesStartDate && matchesEndDate;
   });
 }
+
+export function findOrderByTrackingNumber(orders, trackingNumber) {
+  return orders.find((order) => order.trackingNumber === trackingNumber);
+}
