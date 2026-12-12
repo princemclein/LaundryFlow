@@ -87,9 +87,22 @@ const orderBadgeStyles = {
   Cancelled: 'bg-red-50 text-red-700',
 };
 
+const orderStatuses = [
+  'All Statuses',
+  'Received',
+  'Washing',
+  'Drying',
+  'Folding and Packaging',
+  'Ready for Pickup',
+  'Released',
+  'On Hold',
+  'Cancelled',
+];
+
 export default function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState('');
-  const filteredOrders = filterOrders(mockOrders, searchQuery);
+  const [statusFilter, setStatusFilter] = useState('All Statuses');
+  const filteredOrders = filterOrders(mockOrders, searchQuery, statusFilter);
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
@@ -104,37 +117,58 @@ export default function OrdersPage() {
         aria-label="Orders content"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <div className="border-b border-border p-4">
-          <label
-            htmlFor="order-search"
-            className="relative block max-w-md"
-          >
-            <span className="sr-only">Search orders</span>
-            <FontAwesomeIcon
-              icon={faMagnifyingGlass}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 w-4 -translate-y-1/2 text-muted"
-            />
-            <input
-              id="order-search"
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search by tracking number or customer"
-              className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear order search"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
-              >
-                <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
-              </button>
-            )}
-          </label>
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-end">
+          <div className="w-full sm:max-w-md">
+            <label htmlFor="order-search" className="sr-only">
+              Search orders
+            </label>
+            <div className="relative">
+              <FontAwesomeIcon
+                icon={faMagnifyingGlass}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 w-4 -translate-y-1/2 text-muted"
+              />
+              <input
+                id="order-search"
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search by tracking number or customer"
+                className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear order search"
+                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+                >
+                  <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="w-full sm:w-auto">
+            <label htmlFor="order-status" className="mb-1 block text-xs font-medium text-muted">
+              Order status
+            </label>
+            <select
+              id="order-status"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-56 focus:border-brand"
+            >
+              {orderStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {filteredOrders.length} orders displayed
+        </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">

@@ -1,10 +1,13 @@
-export function filterOrders(orders, searchQuery) {
+export function filterOrders(orders, searchQuery, statusFilter = 'All Statuses') {
   const query = searchQuery.trim().toLowerCase();
 
-  if (!query) return orders;
+  return orders.filter((order) => {
+    const matchesSearch = !query
+      || order.trackingNumber.toLowerCase().includes(query)
+      || order.customer.toLowerCase().includes(query);
+    const matchesStatus = statusFilter === 'All Statuses'
+      || order.orderStatus === statusFilter;
 
-  return orders.filter((order) =>
-    order.trackingNumber.toLowerCase().includes(query)
-    || order.customer.toLowerCase().includes(query),
-  );
+    return matchesSearch && matchesStatus;
+  });
 }
