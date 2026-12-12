@@ -14,7 +14,7 @@ import {
 import DisplayToggle from './DisplayToggle'
 
 const navigationItems = [
-  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh, active: true },
+  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh },
   { label: 'Orders', href: '#orders', icon: faClipboardList },
   { label: 'Customers', href: '#customers', icon: faUsers },
   { label: 'Services', href: '#services', icon: faSoap },
@@ -27,7 +27,7 @@ const accountItems = [
   { label: 'Logout', href: '#logout', icon: faRightFromBracket },
 ]
 
-export default function Sidebar({ theme, onToggleTheme }) {
+export default function Sidebar({ theme, onToggleTheme, activePage }) {
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:fixed md:inset-y-0 md:left-0 md:h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
       <a
@@ -47,13 +47,19 @@ export default function Sidebar({ theme, onToggleTheme }) {
           Workspace
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {navigationItems.map(({ label, href, icon, active }) => (
+          {navigationItems.map(({ label, href, icon }) => (
             <li key={label} className="shrink-0">
               <a
                 href={href}
-                aria-current={active ? 'page' : undefined}
+                aria-current={
+                  (activePage === 'dashboard' && href === '#dashboard') ||
+                  (activePage === 'orders' && href === '#orders')
+                    ? 'page'
+                    : undefined
+                }
                 className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active
+                  (activePage === 'dashboard' && href === '#dashboard') ||
+                  (activePage === 'orders' && href === '#orders')
                     ? 'bg-accent-light text-brand'
                     : 'text-muted hover:bg-background hover:text-heading'
                 }`}

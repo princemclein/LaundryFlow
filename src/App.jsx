@@ -6,6 +6,7 @@ import AttentionOrdersPage, {
 import RecentActivityPage, {
   RecentActivitySection,
 } from './components/RecentActivity';
+import OrdersPage from './components/Orders';
 import { pageFromHash } from './utils/pageFromHash';
 
 const dashboardStats = [
@@ -52,8 +53,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-heading transition-colors md:flex md:h-screen md:overflow-hidden">
-      <Sidebar theme={theme} onToggleTheme={toggleTheme} />
-      {activePage === 'attention-orders' ? (
+      <Sidebar
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        activePage={activePage}
+      />
+      {activePage === 'orders' ? (
+        <OrdersPage />
+      ) : activePage === 'attention-orders' ? (
         <AttentionOrdersPage />
       ) : activePage === 'recent-activity' ? (
         <RecentActivityPage />
