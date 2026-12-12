@@ -68,7 +68,7 @@ export default function OrderDetailsPage({ trackingNumber }) {
         <section aria-labelledby="services-charges" className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm xl:col-span-2">
           <h2 id="services-charges" className="border-b border-border px-5 py-4 font-semibold">Services and Charges</h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-190 text-left text-sm">
               <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">Service</th>
