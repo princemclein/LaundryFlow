@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faCheck, faChevronDown, faCopy } from '@fortawesome/free-solid-svg-icons';
 import { calculatePaymentSummary, updateOrderStatus } from '../data/mockOrders';
+import { getPublicTrackingUrl } from '../utils/trackingUrl';
 
 const orderStatuses = [
   'Received',
@@ -46,6 +47,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
   const order = orders.find((item) => item.trackingNumber === trackingNumber);
   const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
   const [statusMessage, setStatusMessage] = useState('');
+  const [trackingCopyMessage, setTrackingCopyMessage] = useState('');
   const paymentSummary = order
     ? calculatePaymentSummary(order)
     : null;
@@ -62,6 +64,25 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
       updateOrderStatus(currentOrders, trackingNumber, selectedStatus),
     );
     setStatusMessage(`Status updated to ${selectedStatus}.`);
+  };
+
+  const copyTrackingNumber = async () => {
+    if (!order) return;
+
+    try {
+      await navigator.clipboard.writeText(order.trackingNumber);
+    } catch {
+      const copyField = document.createElement('textarea');
+      copyField.value = order.trackingNumber;
+      copyField.style.position = 'fixed';
+      copyField.style.opacity = '0';
+      document.body.appendChild(copyField);
+      copyField.select();
+      document.execCommand('copy');
+      copyField.remove();
+    }
+
+    setTrackingCopyMessage('Tracking number copied.');
   };
 
   if (!order) {
@@ -98,10 +119,41 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
 
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Order Details</h1>
-        <p className="mt-1 text-sm text-muted">{order.trackingNumber}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold text-heading">{order.trackingNumber}</p>
+          <button
+            type="button"
+            onClick={copyTrackingNumber}
+            className="flex h-8 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium text-brand transition-colors hover:bg-background"
+            aria-label={`Copy tracking number ${order.trackingNumber}`}
+          >
+            <FontAwesomeIcon
+              icon={trackingCopyMessage ? faCheck : faCopy}
+              aria-hidden="true"
+              className="w-3"
+            />
+            {trackingCopyMessage ? 'Copied' : 'Copy'}
+          </button>
+          <span className="min-w-40 text-xs text-accent" aria-live="polite">
+            {trackingCopyMessage}
+          </span>
+        </div>
       </header>
 
       <div className="grid gap-5 xl:grid-cols-2">
+        <section aria-labelledby="order-tracking" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
+          <h2 id="order-tracking" className="mb-4 font-semibold">Order Tracking</h2>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-background px-3 text-center text-xs text-muted">
+              QR code pending approved library
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-heading">Scan to track this order.</p>
+              <p className="mt-2 break-all text-xs text-muted">{getPublicTrackingUrl(order.trackingNumber)}</p>
+            </div>
+          </div>
+        </section>
+
         <section aria-labelledby="order-information" className="rounded-xl border border-border bg-surface p-5 shadow-sm">
           <h2 id="order-information" className="mb-5 font-semibold">Order Information</h2>
           <dl className="grid gap-5 sm:grid-cols-2">
