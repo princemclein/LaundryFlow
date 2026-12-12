@@ -258,7 +258,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
             <h3 className="mb-3 text-sm font-semibold">Payment Records</h3>
             {order.paymentRecords?.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-sm">
+                <table className="w-full min-w-170 text-left text-sm">
                   <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-medium">Amount Paid</th>
