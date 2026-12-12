@@ -12,6 +12,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-001',
     customer: 'Maria Santos',
     dateReceived: 'Dec 12, 2026',
+    receivedAt: '2026-12-12',
     totalAmount: 'P1,250.00',
     paymentStatus: 'Paid',
     orderStatus: 'Ready for Pickup',
@@ -20,6 +21,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-002',
     customer: 'Carlos Reyes',
     dateReceived: 'Dec 12, 2026',
+    receivedAt: '2026-12-12',
     totalAmount: 'P850.00',
     paymentStatus: 'Partially Paid',
     orderStatus: 'Washing',
@@ -28,6 +30,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-003',
     customer: 'Angela Cruz',
     dateReceived: 'Dec 11, 2026',
+    receivedAt: '2026-12-11',
     totalAmount: 'P620.00',
     paymentStatus: 'Unpaid',
     orderStatus: 'Received',
@@ -36,6 +39,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-004',
     customer: 'Miguel Torres',
     dateReceived: 'Dec 11, 2026',
+    receivedAt: '2026-12-11',
     totalAmount: 'P1,480.00',
     paymentStatus: 'Paid',
     orderStatus: 'Folding and Packaging',
@@ -44,6 +48,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-005',
     customer: 'Jennifer Lim',
     dateReceived: 'Dec 10, 2026',
+    receivedAt: '2026-12-10',
     totalAmount: 'P950.00',
     paymentStatus: 'Partially Paid',
     orderStatus: 'Drying',
@@ -52,6 +57,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-006',
     customer: 'Roberto Garcia',
     dateReceived: 'Dec 9, 2026',
+    receivedAt: '2026-12-09',
     totalAmount: 'P720.00',
     paymentStatus: 'Paid',
     orderStatus: 'Released',
@@ -60,6 +66,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-007',
     customer: 'Patricia Mendoza',
     dateReceived: 'Dec 9, 2026',
+    receivedAt: '2026-12-09',
     totalAmount: 'P1,100.00',
     paymentStatus: 'Unpaid',
     orderStatus: 'On Hold',
@@ -68,6 +75,7 @@ const mockOrders = [
     trackingNumber: 'LF-2026-008',
     customer: 'Daniel Ramos',
     dateReceived: 'Dec 8, 2026',
+    receivedAt: '2026-12-08',
     totalAmount: 'P540.00',
     paymentStatus: 'Unpaid',
     orderStatus: 'Cancelled',
@@ -106,7 +114,16 @@ const orderStatuses = [
 export default function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
-  const filteredOrders = filterOrders(mockOrders, searchQuery, statusFilter);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
+  const filteredOrders = filterOrders(
+    mockOrders,
+    searchQuery,
+    statusFilter,
+    startDate,
+    endDate,
+  );
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
@@ -121,7 +138,7 @@ export default function OrdersPage() {
         aria-label="Orders content"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-end">
+        <div className="flex flex-wrap gap-3 border-b border-border p-4 lg:items-end">
           <div className="w-full sm:max-w-md">
             <label htmlFor="order-search" className="sr-only">
               Search orders
@@ -176,7 +193,52 @@ export default function OrdersPage() {
               />
             </div>
           </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div>
+              <label htmlFor="start-date" className="mb-1 block text-xs font-medium text-muted">
+                Start Date
+              </label>
+              <input
+                id="start-date"
+                type="date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(event) => setStartDate(event.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
+              />
+            </div>
+            <div>
+              <label htmlFor="end-date" className="mb-1 block text-xs font-medium text-muted">
+                End Date
+              </label>
+              <input
+                id="end-date"
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(event) => setEndDate(event.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
+              />
+            </div>
+            {(startDate || endDate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStartDate('');
+                  setEndDate('');
+                }}
+                className="h-10 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
+              >
+                Clear Date Filter
+              </button>
+            )}
+          </div>
         </div>
+        {invalidDateRange && (
+          <p role="alert" className="border-b border-border px-4 py-2 text-sm text-red-700">
+            End date cannot be earlier than start date.
+          </p>
+        )}
         <p className="sr-only" aria-live="polite">
           {filteredOrders.length} orders displayed
         </p>
@@ -214,7 +276,7 @@ export default function OrdersPage() {
                     colSpan={7}
                     className="px-5 py-12 text-center text-sm text-muted"
                   >
-                    No orders match "{searchQuery}".
+                    No orders match the active filters.
                   </td>
                 </tr>
               ) : (

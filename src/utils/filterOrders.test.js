@@ -3,9 +3,9 @@ import test from 'node:test';
 import { filterOrders } from './filterOrders.js';
 
 const orders = [
-  { trackingNumber: 'LF-2026-001', customer: 'Maria Santos', orderStatus: 'Received' },
-  { trackingNumber: 'LF-2026-002', customer: 'Carlos Reyes', orderStatus: 'Washing' },
-  { trackingNumber: 'LF-2026-003', customer: 'Angela Cruz', orderStatus: 'Received' },
+  { trackingNumber: 'LF-2026-001', customer: 'Maria Santos', orderStatus: 'Received', receivedAt: '2026-12-12' },
+  { trackingNumber: 'LF-2026-002', customer: 'Carlos Reyes', orderStatus: 'Washing', receivedAt: '2026-12-10' },
+  { trackingNumber: 'LF-2026-003', customer: 'Angela Cruz', orderStatus: 'Received', receivedAt: '2026-12-08' },
 ];
 
 test('searches by tracking number', () => {
@@ -63,4 +63,46 @@ test('filters every available order status', () => {
   statuses.forEach((status, index) => {
     assert.deepEqual(filterOrders(statusOrders, '', status), [statusOrders[index]]);
   });
+});
+
+test('filters by start date only', () => {
+  assert.deepEqual(
+    filterOrders(orders, '', 'All Statuses', '2026-12-10'),
+    [orders[0], orders[1]],
+  );
+});
+
+test('filters by end date only', () => {
+  assert.deepEqual(
+    filterOrders(orders, '', 'All Statuses', '', '2026-12-10'),
+    [orders[1], orders[2]],
+  );
+});
+
+test('includes both dates in a complete range', () => {
+  assert.deepEqual(
+    filterOrders(orders, '', 'All Statuses', '2026-12-10', '2026-12-12'),
+    [orders[0], orders[1]],
+  );
+});
+
+test('combines search, status, and date filters', () => {
+  assert.deepEqual(
+    filterOrders(orders, 'Maria', 'Received', '2026-12-12', '2026-12-12'),
+    [orders[0]],
+  );
+});
+
+test('clearing dates preserves other filters', () => {
+  assert.deepEqual(
+    filterOrders(orders, 'Carlos', 'Washing', '', ''),
+    [orders[1]],
+  );
+});
+
+test('rejects an end date before the start date', () => {
+  assert.deepEqual(
+    filterOrders(orders, '', 'All Statuses', '2026-12-12', '2026-12-08'),
+    [],
+  );
 });
