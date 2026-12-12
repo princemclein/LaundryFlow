@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { filterOrders } from '../utils/filterOrders';
+
 const mockOrders = [
   {
     trackingNumber: 'LF-2026-001',
@@ -83,6 +88,9 @@ const orderBadgeStyles = {
 };
 
 export default function OrdersPage() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const filteredOrders = filterOrders(mockOrders, searchQuery);
+
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
       <header className="mb-8">
@@ -96,6 +104,37 @@ export default function OrdersPage() {
         aria-label="Orders content"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
+        <div className="border-b border-border p-4">
+          <label
+            htmlFor="order-search"
+            className="relative block max-w-md"
+          >
+            <span className="sr-only">Search orders</span>
+            <FontAwesomeIcon
+              icon={faMagnifyingGlass}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 w-4 -translate-y-1/2 text-muted"
+            />
+            <input
+              id="order-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search by tracking number or customer"
+              className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear order search"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+              >
+                <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
+              </button>
+            )}
+          </label>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
@@ -124,44 +163,55 @@ export default function OrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {mockOrders.map((order) => (
-                <tr
-                  key={order.trackingNumber}
-                  className="border-t border-border"
-                >
-                  <td className="px-5 py-4 font-medium text-heading">
-                    {order.trackingNumber}
-                  </td>
-                  <td className="px-5 py-4 text-heading">{order.customer}</td>
-                  <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
-                  <td className="px-5 py-4 font-medium text-heading">
-                    {order.totalAmount}
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}
-                    >
-                      {order.paymentStatus}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}
-                    >
-                      {order.orderStatus}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
-                      aria-label={`View order ${order.trackingNumber}`}
-                    >
-                      View
-                    </button>
+              {filteredOrders.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-5 py-12 text-center text-sm text-muted"
+                  >
+                    No orders match "{searchQuery}".
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredOrders.map((order) => (
+                  <tr
+                    key={order.trackingNumber}
+                    className="border-t border-border"
+                  >
+                    <td className="px-5 py-4 font-medium text-heading">
+                      {order.trackingNumber}
+                    </td>
+                    <td className="px-5 py-4 text-heading">{order.customer}</td>
+                    <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
+                    <td className="px-5 py-4 font-medium text-heading">
+                      {order.totalAmount}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}
+                      >
+                        {order.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}
+                      >
+                        {order.orderStatus}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
+                        aria-label={`View order ${order.trackingNumber}`}
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
