@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import {
+  faChevronDown,
+  faMagnifyingGlass,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons';
 import { filterOrders } from '../utils/filterOrders';
 
 const mockOrders = [
@@ -152,18 +156,25 @@ export default function OrdersPage() {
             <label htmlFor="order-status" className="mb-1 block text-xs font-medium text-muted">
               Order status
             </label>
-            <select
-              id="order-status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-56 focus:border-brand"
-            >
-              {orderStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="order-status"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none sm:w-56 focus:border-brand"
+              >
+                {orderStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+              <FontAwesomeIcon
+                icon={faChevronDown}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-[calc(50%+2px)] w-2 -translate-y-1/2 text-muted"
+              />
+            </div>
           </div>
         </div>
         <p className="sr-only" aria-live="polite">
