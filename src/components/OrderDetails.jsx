@@ -1,6 +1,18 @@
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
-import { mockOrders } from '../data/mockOrders';
+import { faArrowLeft, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { updateOrderStatus } from '../data/mockOrders';
+
+const orderStatuses = [
+  'Received',
+  'Washing',
+  'Drying',
+  'Folding and Packaging',
+  'Ready for Pickup',
+  'Released',
+  'On Hold',
+  'Cancelled',
+];
 
 function DetailItem({ label, value }) {
   return (
@@ -11,16 +23,36 @@ function DetailItem({ label, value }) {
   );
 }
 
-export default function OrderDetailsPage({ trackingNumber }) {
-  const order = mockOrders.find((item) => item.trackingNumber === trackingNumber);
+export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) {
+  const order = orders.find((item) => item.trackingNumber === trackingNumber);
+  const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
+  const [statusMessage, setStatusMessage] = useState('');
+
+  const returnToOrders = () => {
+    window.history.pushState({}, '', '/admin/orders');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const handleStatusUpdate = () => {
+    if (!order || selectedStatus === order.orderStatus) return;
+
+    setOrders((currentOrders) =>
+      updateOrderStatus(currentOrders, trackingNumber, selectedStatus),
+    );
+    setStatusMessage(`Status updated to ${selectedStatus}.`);
+  };
 
   if (!order) {
     return (
       <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
-        <a href="/admin/orders" className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline">
+        <button
+          type="button"
+          onClick={returnToOrders}
+          className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline"
+        >
           <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" className="w-3" />
           Back to Orders
-        </a>
+        </button>
         <section className="mt-5 rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
           <h1 className="text-xl font-semibold">Order not found</h1>
           <p className="mt-2 text-sm text-muted">
@@ -33,10 +65,14 @@ export default function OrderDetailsPage({ trackingNumber }) {
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
-      <a href="/admin/orders" className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline">
+      <button
+        type="button"
+        onClick={returnToOrders}
+        className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline"
+      >
         <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" className="w-3" />
         Back to Orders
-      </a>
+      </button>
 
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Order Details</h1>
@@ -55,6 +91,44 @@ export default function OrderDetailsPage({ trackingNumber }) {
               <DetailItem label="Actual Pickup Date" value={order.actualPickupDate} />
             )}
           </dl>
+          <div className="mt-5 border-t border-border pt-5">
+            <label htmlFor="update-order-status" className="mb-1 block text-xs font-medium text-muted">
+              Update Status
+            </label>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative w-full sm:w-56">
+                <select
+                  id="update-order-status"
+                  value={selectedStatus}
+                  onChange={(event) => {
+                    setSelectedStatus(event.target.value);
+                    setStatusMessage('');
+                  }}
+                  className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none focus:border-brand"
+                >
+                  {orderStatuses.map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+                <FontAwesomeIcon
+                  icon={faChevronDown}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 w-2 -translate-y-1/2 text-muted"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleStatusUpdate}
+                disabled={selectedStatus === order.orderStatus}
+                className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Update Status
+              </button>
+            </div>
+            <p className="mt-2 min-h-5 text-sm text-accent" aria-live="polite">
+              {statusMessage}
+            </p>
+          </div>
         </section>
 
         <section aria-labelledby="customer-information" className="rounded-xl border border-border bg-surface p-5 shadow-sm">

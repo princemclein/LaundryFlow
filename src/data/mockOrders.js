@@ -138,3 +138,11 @@ export const mockOrders = [
     ],
   },
 ];
+
+export function updateOrderStatus(orders, trackingNumber, newStatus) {
+  return orders.map((order) =>
+    order.trackingNumber === trackingNumber
+      ? { ...order, orderStatus: newStatus }
+      : order,
+  );
+}

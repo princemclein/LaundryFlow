@@ -5,7 +5,6 @@ import {
   faMagnifyingGlass,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import { mockOrders } from '../data/mockOrders';
 import { filterOrders } from '../utils/filterOrders';
 
 const paymentBadgeStyles = {
@@ -37,19 +36,27 @@ const orderStatuses = [
   'Cancelled',
 ];
 
-export default function OrdersPage() {
+export default function OrdersPage({ orders }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
   const filteredOrders = filterOrders(
-    mockOrders,
+    orders,
     searchQuery,
     statusFilter,
     startDate,
     endDate,
   );
+  const openOrderDetails = (trackingNumber) => {
+    window.history.pushState(
+      {},
+      '',
+      `/admin/orders/${encodeURIComponent(trackingNumber)}`,
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
@@ -206,13 +213,14 @@ export default function OrdersPage() {
                       </span>
                     </td>
                     <td className="px-5 py-4">
-                      <a
-                        href={`/admin/orders/${encodeURIComponent(order.trackingNumber)}`}
+                      <button
+                        type="button"
+                        onClick={() => openOrderDetails(order.trackingNumber)}
                         className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                         aria-label={`View order ${order.trackingNumber}`}
                       >
                         View
-                      </a>
+                      </button>
                     </td>
                   </tr>
                 ))

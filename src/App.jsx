@@ -8,6 +8,7 @@ import RecentActivityPage, {
 } from './components/RecentActivity';
 import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
+import { mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
 const dashboardStats = [
@@ -29,6 +30,12 @@ const orderStatuses = [
 export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
+  );
+  const [orders, setOrders] = useState(() =>
+    mockOrders.map((order) => ({
+      ...order,
+      services: order.services.map((service) => ({ ...service })),
+    })),
   );
   const [route, setRoute] = useState(() =>
     routeFromLocation(window.location.pathname, window.location.hash),
@@ -64,9 +71,14 @@ export default function App() {
         activePage={route.page === 'order-details' ? 'orders' : route.page}
       />
       {route.page === 'orders' ? (
-        <OrdersPage />
+        <OrdersPage orders={orders} />
       ) : route.page === 'order-details' ? (
-        <OrderDetailsPage trackingNumber={route.trackingNumber} />
+        <OrderDetailsPage
+          key={route.trackingNumber}
+          trackingNumber={route.trackingNumber}
+          orders={orders}
+          setOrders={setOrders}
+        />
       ) : route.page === 'attention-orders' ? (
         <AttentionOrdersPage />
       ) : route.page === 'recent-activity' ? (
