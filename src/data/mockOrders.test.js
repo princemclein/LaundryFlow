@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  calculatePaymentSummary,
   createInitialStatusHistory,
   mockOrders,
   updateOrderStatus,
@@ -62,4 +63,46 @@ test('prepends a status change to the selected order history', () => {
   assert.equal(updated[0].statusHistory[0].newStatus, 'Washing');
   assert.equal(updated[0].statusHistory[1].previousStatus, null);
   assert.equal(updated[1].statusHistory.length, 1);
+});
+
+test('calculates an unpaid payment summary', () => {
+  const summary = calculatePaymentSummary({
+    totalAmountValue: 620,
+    paymentRecords: [],
+  });
+
+  assert.deepEqual(summary, {
+    totalAmount: 620,
+    totalPaid: 0,
+    outstandingBalance: 620,
+    paymentStatus: 'Unpaid',
+  });
+});
+
+test('calculates a partially paid payment summary', () => {
+  const summary = calculatePaymentSummary({
+    totalAmountValue: 850,
+    paymentRecords: [{ amount: 500 }],
+  });
+
+  assert.deepEqual(summary, {
+    totalAmount: 850,
+    totalPaid: 500,
+    outstandingBalance: 350,
+    paymentStatus: 'Partially Paid',
+  });
+});
+
+test('calculates a fully paid payment summary', () => {
+  const summary = calculatePaymentSummary({
+    totalAmountValue: 1250,
+    paymentRecords: [{ amount: 1250 }],
+  });
+
+  assert.deepEqual(summary, {
+    totalAmount: 1250,
+    totalPaid: 1250,
+    outstandingBalance: 0,
+    paymentStatus: 'Paid',
+  });
 });

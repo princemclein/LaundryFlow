@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { updateOrderStatus } from '../data/mockOrders';
+import { calculatePaymentSummary, updateOrderStatus } from '../data/mockOrders';
 
 const orderStatuses = [
   'Received',
@@ -35,10 +35,20 @@ function formatHistoryDate(changedAt) {
   }).format(date);
 }
 
+function formatPeso(amount) {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+  }).format(amount);
+}
+
 export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) {
   const order = orders.find((item) => item.trackingNumber === trackingNumber);
   const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
   const [statusMessage, setStatusMessage] = useState('');
+  const paymentSummary = order
+    ? calculatePaymentSummary(order)
+    : null;
 
   const returnToOrders = () => {
     window.history.pushState({}, '', '/admin/orders');
@@ -186,11 +196,43 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
         <section aria-labelledby="payment-information" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
           <h2 id="payment-information" className="mb-5 font-semibold">Payment Information</h2>
           <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <DetailItem label="Total Amount" value={order.totalAmount} />
-            <DetailItem label="Amount Paid" value={order.amountPaid} />
-            <DetailItem label="Outstanding Balance" value={order.outstandingBalance} />
-            <DetailItem label="Payment Status" value={order.paymentStatus} />
+            <DetailItem label="Total Amount" value={formatPeso(paymentSummary.totalAmount)} />
+            <DetailItem label="Amount Paid" value={formatPeso(paymentSummary.totalPaid)} />
+            <DetailItem label="Outstanding Balance" value={formatPeso(paymentSummary.outstandingBalance)} />
+            <DetailItem label="Payment Status" value={paymentSummary.paymentStatus} />
           </dl>
+
+          <div className="mt-5 border-t border-border pt-5">
+            <h3 className="mb-3 text-sm font-semibold">Payment Records</h3>
+            {order.paymentRecords?.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-sm">
+                  <thead className="bg-background text-xs uppercase tracking-wide text-muted">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">Amount Paid</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Payment Method</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Payment Reference</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Payment Date and Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {order.paymentRecords.map((payment, index) => (
+                      <tr key={`${payment.paidAt}-${payment.amount}-${index}`} className="border-t border-border">
+                        <td className="px-4 py-4 font-medium text-heading">{formatPeso(payment.amount)}</td>
+                        <td className="px-4 py-4 text-muted">{payment.method || 'Not available'}</td>
+                        <td className="px-4 py-4 text-muted">{payment.reference || 'Not available'}</td>
+                        <td className="px-4 py-4 text-muted">{formatHistoryDate(payment.paidAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="rounded-lg bg-background px-4 py-8 text-center text-sm text-muted">
+                No payment records available.
+              </p>
+            )}
+          </div>
         </section>
 
         <section aria-labelledby="status-history" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">

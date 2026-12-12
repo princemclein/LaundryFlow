@@ -5,6 +5,7 @@ import {
   faMagnifyingGlass,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { calculatePaymentSummary } from '../data/mockOrders';
 import { filterOrders } from '../utils/filterOrders';
 
 const paymentBadgeStyles = {
@@ -203,8 +204,8 @@ export default function OrdersPage({ orders }) {
                     <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
                     <td className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}>
-                        {order.paymentStatus}
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[calculatePaymentSummary(order).paymentStatus]}`}>
+                        {calculatePaymentSummary(order).paymentStatus}
                       </span>
                     </td>
                     <td className="px-5 py-4">
