@@ -19,7 +19,7 @@ export function RecentActivitySection({ fullPage = false }) {
         </div>
         {!fullPage && (
           <a
-            href="#recent-activity"
+            href="/admin/recent-activity"
             aria-label="View all recent activity"
             className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-background"
           >
@@ -38,7 +38,7 @@ export default function RecentActivityPage() {
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
       <a
-        href="#dashboard"
+        href="/admin/dashboard"
         className="text-sm font-medium text-brand hover:underline"
       >
         Back to dashboard

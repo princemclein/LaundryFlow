@@ -19,3 +19,18 @@ test('resolves admin order routes', () => {
     trackingNumber: 'LF-2026-001',
   });
 });
+
+test('resolves browser dashboard routes', () => {
+  assert.deepEqual(routeFromLocation('/admin/dashboard'), {
+    page: 'dashboard',
+    trackingNumber: null,
+  });
+  assert.deepEqual(routeFromLocation('/admin/attention-orders'), {
+    page: 'attention-orders',
+    trackingNumber: null,
+  });
+  assert.deepEqual(routeFromLocation('/admin/recent-activity'), {
+    page: 'recent-activity',
+    trackingNumber: null,
+  });
+});

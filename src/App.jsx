@@ -52,11 +52,29 @@ export default function App() {
       setRoute(routeFromLocation(window.location.pathname, window.location.hash));
     };
 
+    const handleNavigationClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const anchor = event.target instanceof Element
+        ? event.target.closest('a[href]')
+        : null;
+      if (!anchor || anchor.target || anchor.hasAttribute('download')) return;
+
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+
+      event.preventDefault();
+      window.history.pushState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    };
+
     window.addEventListener('popstate', handleLocationChange);
     window.addEventListener('hashchange', handleLocationChange);
+    document.addEventListener('click', handleNavigationClick);
     return () => {
       window.removeEventListener('popstate', handleLocationChange);
       window.removeEventListener('hashchange', handleLocationChange);
+      document.removeEventListener('click', handleNavigationClick);
     };
   }, []);
 
@@ -155,7 +173,7 @@ export default function App() {
                 </p>
               </div>
               <a
-                href="#attention-orders"
+                href="/admin/attention-orders"
                 aria-label="View all orders needing attention"
                 className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-background"
               >

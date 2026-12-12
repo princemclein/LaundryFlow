@@ -14,7 +14,7 @@ import {
 import DisplayToggle from './DisplayToggle'
 
 const navigationItems = [
-  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh, page: 'dashboard' },
+  { label: 'Dashboard', href: '/admin/dashboard', icon: faGaugeHigh, page: 'dashboard' },
   { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
   { label: 'Customers', href: '#customers', icon: faUsers },
   { label: 'Services', href: '#services', icon: faSoap },
@@ -31,7 +31,7 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:fixed md:inset-y-0 md:left-0 md:h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
       <a
-        href="#dashboard"
+        href="/admin/dashboard"
         aria-label="LaundryFlow dashboard"
         className="flex items-center md:px-2"
       >

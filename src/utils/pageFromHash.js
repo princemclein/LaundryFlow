@@ -6,7 +6,25 @@ export function pageFromHash(hash) {
 }
 
 export function routeFromLocation(pathname, hash = '') {
+  if (
+    (pathname === '/' || pathname === '/admin' || pathname === '/admin/dashboard')
+    && (hash === '#orders' || hash === '#attention-orders' || hash === '#recent-activity')
+  ) {
+    return { page: pageFromHash(hash), trackingNumber: null };
+  }
+
+  if (pathname === '/' || pathname === '/admin' || pathname === '/admin/dashboard') {
+    return { page: 'dashboard', trackingNumber: null };
+  }
   if (pathname === '/admin/orders') return { page: 'orders', trackingNumber: null };
+
+  if (pathname === '/admin/attention-orders') {
+    return { page: 'attention-orders', trackingNumber: null };
+  }
+
+  if (pathname === '/admin/recent-activity') {
+    return { page: 'recent-activity', trackingNumber: null };
+  }
 
   if (pathname.startsWith('/admin/orders/')) {
     let trackingNumber = pathname.slice('/admin/orders/'.length);
