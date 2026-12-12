@@ -1,3 +1,87 @@
+const mockOrders = [
+  {
+    trackingNumber: 'LF-2026-001',
+    customer: 'Maria Santos',
+    dateReceived: 'Dec 12, 2026',
+    totalAmount: 'P1,250.00',
+    paymentStatus: 'Paid',
+    orderStatus: 'Ready for Pickup',
+  },
+  {
+    trackingNumber: 'LF-2026-002',
+    customer: 'Carlos Reyes',
+    dateReceived: 'Dec 12, 2026',
+    totalAmount: 'P850.00',
+    paymentStatus: 'Partially Paid',
+    orderStatus: 'Washing',
+  },
+  {
+    trackingNumber: 'LF-2026-003',
+    customer: 'Angela Cruz',
+    dateReceived: 'Dec 11, 2026',
+    totalAmount: 'P620.00',
+    paymentStatus: 'Unpaid',
+    orderStatus: 'Received',
+  },
+  {
+    trackingNumber: 'LF-2026-004',
+    customer: 'Miguel Torres',
+    dateReceived: 'Dec 11, 2026',
+    totalAmount: 'P1,480.00',
+    paymentStatus: 'Paid',
+    orderStatus: 'Folding and Packaging',
+  },
+  {
+    trackingNumber: 'LF-2026-005',
+    customer: 'Jennifer Lim',
+    dateReceived: 'Dec 10, 2026',
+    totalAmount: 'P950.00',
+    paymentStatus: 'Partially Paid',
+    orderStatus: 'Drying',
+  },
+  {
+    trackingNumber: 'LF-2026-006',
+    customer: 'Roberto Garcia',
+    dateReceived: 'Dec 9, 2026',
+    totalAmount: 'P720.00',
+    paymentStatus: 'Paid',
+    orderStatus: 'Released',
+  },
+  {
+    trackingNumber: 'LF-2026-007',
+    customer: 'Patricia Mendoza',
+    dateReceived: 'Dec 9, 2026',
+    totalAmount: 'P1,100.00',
+    paymentStatus: 'Unpaid',
+    orderStatus: 'On Hold',
+  },
+  {
+    trackingNumber: 'LF-2026-008',
+    customer: 'Daniel Ramos',
+    dateReceived: 'Dec 8, 2026',
+    totalAmount: 'P540.00',
+    paymentStatus: 'Unpaid',
+    orderStatus: 'Cancelled',
+  },
+];
+
+const paymentBadgeStyles = {
+  Paid: 'bg-accent-light text-brand',
+  'Partially Paid': 'bg-amber-50 text-amber-700',
+  Unpaid: 'bg-red-50 text-red-700',
+};
+
+const orderBadgeStyles = {
+  Received: 'bg-slate-100 text-slate-700',
+  Washing: 'bg-blue-50 text-blue-700',
+  Drying: 'bg-sky-50 text-sky-700',
+  'Folding and Packaging': 'bg-violet-50 text-violet-700',
+  'Ready for Pickup': 'bg-accent-light text-brand',
+  Released: 'bg-emerald-50 text-emerald-700',
+  'On Hold': 'bg-amber-50 text-amber-700',
+  Cancelled: 'bg-red-50 text-red-700',
+};
+
 export default function OrdersPage() {
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
@@ -10,8 +94,78 @@ export default function OrdersPage() {
 
       <section
         aria-label="Orders content"
-        className="min-h-64 rounded-xl border border-border bg-surface shadow-sm"
-      />
+        className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] text-left text-sm">
+            <thead className="bg-background text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Tracking Number
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Customer
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Date Received
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Total Amount
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Payment Status
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Order Status
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockOrders.map((order) => (
+                <tr
+                  key={order.trackingNumber}
+                  className="border-t border-border"
+                >
+                  <td className="px-5 py-4 font-medium text-heading">
+                    {order.trackingNumber}
+                  </td>
+                  <td className="px-5 py-4 text-heading">{order.customer}</td>
+                  <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
+                  <td className="px-5 py-4 font-medium text-heading">
+                    {order.totalAmount}
+                  </td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}
+                    >
+                      {order.paymentStatus}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}
+                    >
+                      {order.orderStatus}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <button
+                      type="button"
+                      className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
+                      aria-label={`View order ${order.trackingNumber}`}
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
   );
 }
