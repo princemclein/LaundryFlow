@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pageFromHash } from './pageFromHash.js';
+import { pageFromHash, routeFromLocation } from './pageFromHash.js';
 
 test('resolves dedicated dashboard pages from the URL hash', () => {
   assert.equal(pageFromHash('#orders'), 'orders');
   assert.equal(pageFromHash('#attention-orders'), 'attention-orders');
   assert.equal(pageFromHash('#recent-activity'), 'recent-activity');
   assert.equal(pageFromHash('#dashboard'), 'dashboard');
+});
+
+test('resolves admin order routes', () => {
+  assert.deepEqual(routeFromLocation('/admin/orders'), {
+    page: 'orders',
+    trackingNumber: null,
+  });
+  assert.deepEqual(routeFromLocation('/admin/orders/LF-2026-001'), {
+    page: 'order-details',
+    trackingNumber: 'LF-2026-001',
+  });
 });

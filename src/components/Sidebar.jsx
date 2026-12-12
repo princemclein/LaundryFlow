@@ -14,8 +14,8 @@ import {
 import DisplayToggle from './DisplayToggle'
 
 const navigationItems = [
-  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh },
-  { label: 'Orders', href: '#orders', icon: faClipboardList },
+  { label: 'Dashboard', href: '#dashboard', icon: faGaugeHigh, page: 'dashboard' },
+  { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
   { label: 'Customers', href: '#customers', icon: faUsers },
   { label: 'Services', href: '#services', icon: faSoap },
   { label: 'Reports', href: '#reports', icon: faChartLine },
@@ -47,19 +47,19 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
           Workspace
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {navigationItems.map(({ label, href, icon }) => (
+          {navigationItems.map(({ label, href, icon, page }) => (
             <li key={label} className="shrink-0">
               <a
                 href={href}
                 aria-current={
-                  (activePage === 'dashboard' && href === '#dashboard') ||
-                  (activePage === 'orders' && href === '#orders')
+                  (activePage === 'dashboard' && page === 'dashboard') ||
+                  (activePage === 'orders' && page === 'orders')
                     ? 'page'
                     : undefined
                 }
                 className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  (activePage === 'dashboard' && href === '#dashboard') ||
-                  (activePage === 'orders' && href === '#orders')
+                  (activePage === 'dashboard' && page === 'dashboard') ||
+                  (activePage === 'orders' && page === 'orders')
                     ? 'bg-accent-light text-brand'
                     : 'text-muted hover:bg-background hover:text-heading'
                 }`}

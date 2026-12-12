@@ -7,7 +7,8 @@ import RecentActivityPage, {
   RecentActivitySection,
 } from './components/RecentActivity';
 import OrdersPage from './components/Orders';
-import { pageFromHash } from './utils/pageFromHash';
+import OrderDetailsPage from './components/OrderDetails';
+import { routeFromLocation } from './utils/pageFromHash';
 
 const dashboardStats = [
   { label: 'Active Orders' },
@@ -29,8 +30,8 @@ export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
-  const [activePage, setActivePage] = useState(() =>
-    pageFromHash(window.location.hash),
+  const [route, setRoute] = useState(() =>
+    routeFromLocation(window.location.pathname, window.location.hash),
   );
 
   useEffect(() => {
@@ -39,12 +40,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setActivePage(pageFromHash(window.location.hash));
+    const handleLocationChange = () => {
+      setRoute(routeFromLocation(window.location.pathname, window.location.hash));
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -56,13 +61,15 @@ export default function App() {
       <Sidebar
         theme={theme}
         onToggleTheme={toggleTheme}
-        activePage={activePage}
+        activePage={route.page === 'order-details' ? 'orders' : route.page}
       />
-      {activePage === 'orders' ? (
+      {route.page === 'orders' ? (
         <OrdersPage />
-      ) : activePage === 'attention-orders' ? (
+      ) : route.page === 'order-details' ? (
+        <OrderDetailsPage trackingNumber={route.trackingNumber} />
+      ) : route.page === 'attention-orders' ? (
         <AttentionOrdersPage />
-      ) : activePage === 'recent-activity' ? (
+      ) : route.page === 'recent-activity' ? (
         <RecentActivityPage />
       ) : (
         <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
