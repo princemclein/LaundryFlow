@@ -81,7 +81,7 @@ function TrackingForm({ value, onChange, onSubmit }) {
         onChange={(event) => onChange(event.target.value)}
         placeholder="Enter your tracking number"
         required
-        className="h-12 min-w-0 flex-1 rounded-lg border border-border bg-background px-4 text-sm text-heading outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className="h-12 min-w-0 rounded-lg border border-border bg-background px-4 text-sm text-heading outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 sm:flex-1"
       />
       <button
         type="submit"
