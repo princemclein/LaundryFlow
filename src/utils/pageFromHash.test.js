@@ -23,6 +23,9 @@ test('resolves admin order routes', () => {
   assert.deepEqual(routeFromLocation('/admin/staff'), {
     page: 'staff',
   });
+  assert.deepEqual(routeFromLocation('/admin/settings'), {
+    page: 'settings',
+  });
   assert.deepEqual(routeFromLocation('/admin/services'), {
     page: 'services',
   });

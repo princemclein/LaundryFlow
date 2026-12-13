@@ -23,7 +23,7 @@ const navigationItems = [
   { label: 'Payments', href: '/admin/payments', icon: faCreditCard, page: 'payments' },
   { label: 'Staff Management', href: '/admin/staff', icon: faUserGroup, page: 'staff' },
   { label: 'Reports & Analytics', href: '/admin/reports', icon: faChartLine, page: 'reports' },
-  { label: 'Settings', icon: faGear, disabled: true },
+  { label: 'Settings', href: '/admin/settings', icon: faGear, page: 'settings' },
 ]
 
 const accountItems = [

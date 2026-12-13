@@ -16,6 +16,7 @@ import ServiceFormPage from './components/ServiceForm';
 import PaymentsPage from './components/Payments';
 import ReportsPage from './components/Reports';
 import StaffPage from './components/Staff';
+import SettingsPage from './components/Settings';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
@@ -164,6 +165,8 @@ export default function App({
         <ReportsPage />
       ) : route.page === 'staff' ? (
         <StaffPage staff={staff} />
+      ) : route.page === 'settings' ? (
+        <SettingsPage />
       ) : route.page === 'services' ? (
         <ServicesPage
           services={services}
