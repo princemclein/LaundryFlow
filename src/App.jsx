@@ -11,6 +11,7 @@ import OrderDetailsPage from './components/OrderDetails';
 import CustomersPage from './components/Customers';
 import CustomerDetailsPage from './components/CustomerDetails';
 import CustomerTrackingPage from './components/CustomerTracking';
+import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
@@ -30,7 +31,7 @@ const orderStatuses = [
   'On Hold',
 ];
 
-export default function App({ customers = [] }) {
+export default function App({ customers = mockCustomers }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );

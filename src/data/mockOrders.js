@@ -1,6 +1,7 @@
 export const mockOrders = [
   {
     trackingNumber: 'LF-2026-001',
+    customerId: 'customer-001',
     customer: 'Maria Santos',
     dateReceived: 'Dec 12, 2026',
     receivedAt: '2026-12-12',
@@ -23,6 +24,7 @@ export const mockOrders = [
   },
   {
     trackingNumber: 'LF-2026-002',
+    customerId: 'customer-002',
     customer: 'Carlos Reyes',
     dateReceived: 'Dec 12, 2026',
     receivedAt: '2026-12-12',
@@ -44,6 +46,7 @@ export const mockOrders = [
   },
   {
     trackingNumber: 'LF-2026-003',
+    customerId: 'customer-003',
     customer: 'Angela Cruz',
     dateReceived: 'Dec 11, 2026',
     receivedAt: '2026-12-11',
