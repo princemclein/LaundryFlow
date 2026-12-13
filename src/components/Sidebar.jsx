@@ -20,7 +20,7 @@ const navigationItems = [
   { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
   { label: 'Customers', href: '/admin/customers', icon: faUsers, page: 'customers' },
   { label: 'Services & Pricing', href: '/admin/services', icon: faSoap, page: 'services' },
-  { label: 'Payments', icon: faCreditCard, disabled: true },
+  { label: 'Payments', href: '/admin/payments', icon: faCreditCard, page: 'payments' },
   { label: 'Staff Management', icon: faUserGroup, disabled: true },
   { label: 'Reports & Analytics', icon: faChartLine, disabled: true },
   { label: 'Settings', icon: faGear, disabled: true },

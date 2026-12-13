@@ -17,6 +17,7 @@ export function routeFromLocation(pathname, hash = '') {
     return { page: 'dashboard', trackingNumber: null };
   }
   if (pathname === '/admin/orders') return { page: 'orders', trackingNumber: null };
+  if (pathname === '/admin/payments') return { page: 'payments' };
   if (pathname === '/admin/services') return { page: 'services' };
   if (pathname === '/admin/services/new') {
     return { page: 'service-form', mode: 'create', serviceId: null };

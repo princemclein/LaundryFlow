@@ -14,6 +14,9 @@ test('resolves admin order routes', () => {
     page: 'orders',
     trackingNumber: null,
   });
+  assert.deepEqual(routeFromLocation('/admin/payments'), {
+    page: 'payments',
+  });
   assert.deepEqual(routeFromLocation('/admin/services'), {
     page: 'services',
   });

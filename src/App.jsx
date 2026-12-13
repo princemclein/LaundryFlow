@@ -13,6 +13,7 @@ import CustomerDetailsPage from './components/CustomerDetails';
 import CustomerFormPage from './components/CustomerForm';
 import ServicesPage from './components/Services';
 import ServiceFormPage from './components/ServiceForm';
+import PaymentsPage from './components/Payments';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
@@ -34,7 +35,7 @@ const orderStatuses = [
   'On Hold',
 ];
 
-export default function App({ customers = mockCustomers }) {
+export default function App({ customers = mockCustomers, payments = [] }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
@@ -151,6 +152,8 @@ export default function App({ customers = mockCustomers }) {
         />
       ) : route.page === 'orders' ? (
         <OrdersPage orders={orders} />
+      ) : route.page === 'payments' ? (
+        <PaymentsPage payments={payments} />
       ) : route.page === 'services' ? (
         <ServicesPage
           services={services}
