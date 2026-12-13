@@ -3,12 +3,14 @@ import whiteLogo from '../assets/brand/Logo_white.png'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faChartLine,
+  faCreditCard,
   faComments,
   faGaugeHigh,
   faGear,
   faClipboardList,
   faRightFromBracket,
   faSoap,
+  faUserGroup,
   faUsers,
 } from '@fortawesome/free-solid-svg-icons'
 import DisplayToggle from './DisplayToggle'
@@ -17,13 +19,15 @@ const navigationItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: faGaugeHigh, page: 'dashboard' },
   { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
   { label: 'Customers', href: '/admin/customers', icon: faUsers, page: 'customers' },
-  { label: 'Services', href: '/admin/services', icon: faSoap, page: 'services' },
-  { label: 'Reports', href: '#reports', icon: faChartLine },
+  { label: 'Services & Pricing', href: '/admin/services', icon: faSoap, page: 'services' },
+  { label: 'Payments', icon: faCreditCard, disabled: true },
+  { label: 'Staff Management', icon: faUserGroup, disabled: true },
+  { label: 'Reports & Analytics', icon: faChartLine, disabled: true },
+  { label: 'Settings', icon: faGear, disabled: true },
 ]
 
 const accountItems = [
   { label: 'Customer Feedback', href: '#customer-feedback', icon: faComments },
-  { label: 'Settings', href: '#settings', icon: faGear },
   { label: 'Logout', href: '#logout', icon: faRightFromBracket },
 ]
 
@@ -47,20 +51,33 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
           Workspace
         </p>
         <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {navigationItems.map(({ label, href, icon, page }) => (
+          {navigationItems.map(({ label, href, icon, page, disabled }) => (
             <li key={label} className="shrink-0">
-              <a
-                href={href}
-                aria-current={activePage === page ? 'page' : undefined}
-                className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  activePage === page
-                    ? 'bg-accent-light text-brand'
-                    : 'text-muted hover:bg-background hover:text-heading'
-                }`}
-              >
-                <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
-                {label}
-              </a>
+              {disabled ? (
+                <button
+                  type="button"
+                  disabled
+                  title="Coming soon"
+                  className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted opacity-50"
+                >
+                  <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
+                  <span className="flex-1">{label}</span>
+                  <span className="ml-2 text-[9px] uppercase tracking-wide">Soon</span>
+                </button>
+              ) : (
+                <a
+                  href={href}
+                  aria-current={activePage === page ? 'page' : undefined}
+                  className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    activePage === page
+                      ? 'bg-accent-light text-brand'
+                      : 'text-muted hover:bg-background hover:text-heading'
+                  }`}
+                >
+                  <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
+                  {label}
+                </a>
+              )}
             </li>
           ))}
         </ul>
