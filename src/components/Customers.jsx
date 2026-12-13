@@ -100,15 +100,13 @@ export default function CustomersPage({ customers = [] }) {
                     <td className="px-5 py-4 text-heading">{customer.totalSpent}</td>
                     <td className="px-5 py-4 text-muted">{customer.dateRegistered}</td>
                     <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        disabled
-                        title="Customer details coming soon"
+                      <a
+                        href={`/admin/customers/${encodeURIComponent(customer.id)}`}
                         aria-label={`View customer details for ${customer.name}`}
-                        className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                       >
                         View
-                      </button>
+                      </a>
                     </td>
                   </tr>
                 ))

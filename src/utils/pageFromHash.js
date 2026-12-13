@@ -20,6 +20,15 @@ export function routeFromLocation(pathname, hash = '') {
   if (pathname === '/admin/customers') {
     return { page: 'customers', trackingNumber: null };
   }
+  if (pathname.startsWith('/admin/customers/')) {
+    let customerId = pathname.slice('/admin/customers/'.length);
+    try {
+      customerId = decodeURIComponent(customerId);
+    } catch {
+      customerId = '';
+    }
+    return { page: 'customer-details', customerId };
+  }
 
   if (pathname === '/admin/attention-orders') {
     return { page: 'attention-orders', trackingNumber: null };

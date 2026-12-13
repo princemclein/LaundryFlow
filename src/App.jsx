@@ -9,6 +9,7 @@ import RecentActivityPage, {
 import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
 import CustomersPage from './components/Customers';
+import CustomerDetailsPage from './components/CustomerDetails';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
@@ -29,7 +30,7 @@ const orderStatuses = [
   'On Hold',
 ];
 
-export default function App() {
+export default function App({ customers = [] }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
@@ -98,7 +99,13 @@ export default function App() {
         <Sidebar
           theme={theme}
           onToggleTheme={toggleTheme}
-          activePage={route.page === 'order-details' ? 'orders' : route.page}
+          activePage={
+            route.page === 'order-details'
+              ? 'orders'
+              : route.page === 'customer-details'
+                ? 'customers'
+                : route.page
+          }
         />
       )}
       {isPublicTracking ? (
@@ -110,7 +117,13 @@ export default function App() {
       ) : route.page === 'orders' ? (
         <OrdersPage orders={orders} />
       ) : route.page === 'customers' ? (
-        <CustomersPage />
+        <CustomersPage customers={customers} />
+      ) : route.page === 'customer-details' ? (
+        <CustomerDetailsPage
+          customerId={route.customerId}
+          customers={customers}
+          orders={orders}
+        />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage
           key={route.trackingNumber}
