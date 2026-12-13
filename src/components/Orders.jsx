@@ -8,6 +8,7 @@ import {
 import { calculatePaymentSummary } from '../data/mockOrders';
 import { filterOrders } from '../utils/filterOrders';
 import { getPageItems } from '../utils/pagination';
+import Pagination from './Pagination';
 
 const paymentBadgeStyles = {
   Paid: 'bg-accent-light text-brand',
@@ -55,8 +56,6 @@ export default function OrdersPage({ orders }) {
   );
   const pageCount = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const firstOrderIndex = (currentPage - 1) * pageSize;
-  const lastOrderIndex = Math.min(firstOrderIndex + pageSize, filteredOrders.length);
   const visibleOrders = getPageItems(filteredOrders, currentPage, pageSize);
   const openOrderDetails = (trackingNumber) => {
     window.history.pushState(
@@ -250,52 +249,19 @@ export default function OrdersPage({ orders }) {
             </tbody>
           </table>
         </div>
-        <nav
-          aria-label="Orders pagination"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3"
-        >
-          <p className="text-sm text-muted" aria-live="polite">
-            Showing {filteredOrders.length === 0 ? 0 : firstOrderIndex + 1}–{lastOrderIndex} of {filteredOrders.length} orders
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-muted">
-              Rows per page
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-                className="h-9 rounded-lg border border-border bg-background px-2 text-sm text-heading"
-              >
-                {[5, 10, 20, 50].map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-            </label>
-            <span className="text-sm text-muted">
-              Page {currentPage} of {pageCount}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPage(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage(currentPage + 1)}
-                disabled={currentPage === pageCount}
-                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </nav>
+        <Pagination
+          ariaLabel="Orders pagination"
+          currentPage={currentPage}
+          itemCount={filteredOrders.length}
+          itemLabel="orders"
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+          pageCount={pageCount}
+          pageSize={pageSize}
+        />
       </section>
     </main>
   );

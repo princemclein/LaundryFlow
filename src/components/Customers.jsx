@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { getPageItems } from '../utils/pagination';
+import Pagination from './Pagination';
 
 export default function CustomersPage({ customers = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const query = searchQuery.trim().toLowerCase();
   const filteredCustomers = customers.filter((customer) =>
     customer.name.toLowerCase().includes(query)
     || customer.phoneNumber.toLowerCase().includes(query),
   );
+  const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleCustomers = getPageItems(filteredCustomers, currentPage, pageSize);
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
@@ -37,14 +44,20 @@ export default function CustomersPage({ customers = [] }) {
               id="customer-search"
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setPage(1);
+              }}
               placeholder="Search by customer name or phone number"
               className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setPage(1);
+                }}
                 aria-label="Clear customer search"
                 className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
               >
@@ -79,7 +92,7 @@ export default function CustomersPage({ customers = [] }) {
                   </td>
                 </tr>
               ) : (
-                filteredCustomers.map((customer) => (
+                visibleCustomers.map((customer) => (
                   <tr key={customer.id} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{customer.name}</td>
                     <td className="px-5 py-4 text-heading">{customer.phoneNumber}</td>
@@ -103,6 +116,19 @@ export default function CustomersPage({ customers = [] }) {
             </tbody>
           </table>
         </div>
+        <Pagination
+          ariaLabel="Customers pagination"
+          currentPage={currentPage}
+          itemCount={filteredCustomers.length}
+          itemLabel="customers"
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+          pageCount={pageCount}
+          pageSize={pageSize}
+        />
       </section>
     </main>
   );
