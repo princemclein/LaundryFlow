@@ -8,6 +8,7 @@ import RecentActivityPage, {
 } from './components/RecentActivity';
 import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
+import CustomerTrackingPage from './components/CustomerTracking';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
@@ -82,14 +83,30 @@ export default function App() {
     setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'));
   };
 
+  const isPublicTracking = route.page === 'tracking';
+
+  useEffect(() => {
+    document.title = isPublicTracking
+      ? 'Track Your Order | LaundryFlow'
+      : 'Laundry Flow | Admin Dashboard';
+  }, [isPublicTracking]);
+
   return (
-    <div className="min-h-screen bg-background text-heading transition-colors md:flex md:h-screen md:overflow-hidden">
-      <Sidebar
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        activePage={route.page === 'order-details' ? 'orders' : route.page}
-      />
-      {route.page === 'orders' ? (
+    <div className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen md:flex md:h-screen md:overflow-hidden'} bg-background text-heading transition-colors`}>
+      {!isPublicTracking && (
+        <Sidebar
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          activePage={route.page === 'order-details' ? 'orders' : route.page}
+        />
+      )}
+      {isPublicTracking ? (
+        <CustomerTrackingPage
+          key={route.trackingNumber ?? 'tracking-entry'}
+          trackingNumber={route.trackingNumber}
+          orders={orders}
+        />
+      ) : route.page === 'orders' ? (
         <OrdersPage orders={orders} />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage

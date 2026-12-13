@@ -34,3 +34,18 @@ test('resolves browser dashboard routes', () => {
     trackingNumber: null,
   });
 });
+
+test('resolves public tracking entry and order URLs', () => {
+  assert.deepEqual(routeFromLocation('/track'), {
+    page: 'tracking',
+    trackingNumber: null,
+  });
+  assert.deepEqual(routeFromLocation('/track/LF-2026-001'), {
+    page: 'tracking',
+    trackingNumber: 'LF-2026-001',
+  });
+  assert.deepEqual(routeFromLocation('/track/LF%202026%2F001'), {
+    page: 'tracking',
+    trackingNumber: 'LF 2026/001',
+  });
+});

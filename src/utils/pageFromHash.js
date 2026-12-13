@@ -26,6 +26,20 @@ export function routeFromLocation(pathname, hash = '') {
     return { page: 'recent-activity', trackingNumber: null };
   }
 
+  if (pathname === '/track') {
+    return { page: 'tracking', trackingNumber: null };
+  }
+
+  if (pathname.startsWith('/track/')) {
+    let trackingNumber = pathname.slice('/track/'.length);
+    try {
+      trackingNumber = decodeURIComponent(trackingNumber);
+    } catch {
+      trackingNumber = '';
+    }
+    return { page: 'tracking', trackingNumber };
+  }
+
   if (pathname.startsWith('/admin/orders/')) {
     let trackingNumber = pathname.slice('/admin/orders/'.length);
     try {
