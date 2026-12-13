@@ -26,6 +26,16 @@ test('resolves admin order routes', () => {
     page: 'customer-details',
     customerId: 'customer/123',
   });
+  assert.deepEqual(routeFromLocation('/admin/customers/new'), {
+    page: 'customer-form',
+    mode: 'create',
+    customerId: null,
+  });
+  assert.deepEqual(routeFromLocation('/admin/customers/customer-123/edit'), {
+    page: 'customer-form',
+    mode: 'edit',
+    customerId: 'customer-123',
+  });
   assert.deepEqual(routeFromLocation('/admin/orders/LF-2026-001'), {
     page: 'order-details',
     trackingNumber: 'LF-2026-001',

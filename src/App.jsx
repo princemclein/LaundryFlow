@@ -10,6 +10,7 @@ import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
 import CustomersPage from './components/Customers';
 import CustomerDetailsPage from './components/CustomerDetails';
+import CustomerFormPage from './components/CustomerForm';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
@@ -103,7 +104,7 @@ export default function App({ customers = mockCustomers }) {
           activePage={
             route.page === 'order-details'
               ? 'orders'
-              : route.page === 'customer-details'
+              : route.page === 'customer-details' || route.page === 'customer-form'
                 ? 'customers'
                 : route.page
           }
@@ -124,6 +125,13 @@ export default function App({ customers = mockCustomers }) {
           customerId={route.customerId}
           customers={customers}
           orders={orders}
+        />
+      ) : route.page === 'customer-form' ? (
+        <CustomerFormPage
+          key={`${route.mode}:${route.customerId ?? ''}`}
+          mode={route.mode}
+          customerId={route.customerId}
+          customers={customers}
         />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage

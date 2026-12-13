@@ -19,11 +19,19 @@ export default function CustomersPage({ customers = [] }) {
 
   return (
     <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold">Customers</h1>
-        <p className="mt-1 text-sm text-muted">
-          Manage and view your laundry shop customers.
-        </p>
+      <header className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Customers</h1>
+          <p className="mt-1 text-sm text-muted">
+            Manage and view your laundry shop customers.
+          </p>
+        </div>
+        <a
+          href="/admin/customers/new"
+          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+        >
+          Create Customer
+        </a>
       </header>
 
       <section

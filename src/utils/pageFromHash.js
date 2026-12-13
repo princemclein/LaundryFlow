@@ -20,12 +20,22 @@ export function routeFromLocation(pathname, hash = '') {
   if (pathname === '/admin/customers') {
     return { page: 'customers', trackingNumber: null };
   }
+  if (pathname === '/admin/customers/new') {
+    return { page: 'customer-form', mode: 'create', customerId: null };
+  }
   if (pathname.startsWith('/admin/customers/')) {
-    let customerId = pathname.slice('/admin/customers/'.length);
+    const customerPath = pathname.slice('/admin/customers/'.length);
+    const isEditing = customerPath.endsWith('/edit');
+    let customerId = isEditing
+      ? customerPath.slice(0, -'/edit'.length)
+      : customerPath;
     try {
       customerId = decodeURIComponent(customerId);
     } catch {
       customerId = '';
+    }
+    if (isEditing) {
+      return { page: 'customer-form', mode: 'edit', customerId };
     }
     return { page: 'customer-details', customerId };
   }

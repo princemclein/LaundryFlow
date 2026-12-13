@@ -55,8 +55,14 @@ export default function CustomerDetailsPage({
         Back to Customers
       </a>
 
-      <header className="mb-6">
+      <header className="mb-6 flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold">Customer Details</h1>
+        <a
+          href={`/admin/customers/${encodeURIComponent(customer.id)}/edit`}
+          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+        >
+          Edit Customer
+        </a>
       </header>
 
       <section
