@@ -7,6 +7,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { calculatePaymentSummary } from '../data/mockOrders';
 import { filterOrders } from '../utils/filterOrders';
+import { getPageItems } from '../utils/pagination';
 
 const paymentBadgeStyles = {
   Paid: 'bg-accent-light text-brand',
@@ -42,6 +43,8 @@ export default function OrdersPage({ orders }) {
   const [statusFilter, setStatusFilter] = useState('All Statuses');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
   const filteredOrders = filterOrders(
     orders,
@@ -50,6 +53,11 @@ export default function OrdersPage({ orders }) {
     startDate,
     endDate,
   );
+  const pageCount = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const firstOrderIndex = (currentPage - 1) * pageSize;
+  const lastOrderIndex = Math.min(firstOrderIndex + pageSize, filteredOrders.length);
+  const visibleOrders = getPageItems(filteredOrders, currentPage, pageSize);
   const openOrderDetails = (trackingNumber) => {
     window.history.pushState(
       {},
@@ -87,14 +95,20 @@ export default function OrdersPage({ orders }) {
                 id="order-search"
                 type="search"
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search by tracking number or customer"
                 className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPage(1);
+                  }}
                   aria-label="Clear order search"
                   className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
                 >
@@ -111,7 +125,10 @@ export default function OrdersPage({ orders }) {
               <select
                 id="order-status"
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
                 className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none sm:w-56 focus:border-brand"
               >
                 {orderStatuses.map((status) => (
@@ -137,7 +154,10 @@ export default function OrdersPage({ orders }) {
                 type="date"
                 value={startDate}
                 max={endDate || undefined}
-                onChange={(event) => setStartDate(event.target.value)}
+                onChange={(event) => {
+                  setStartDate(event.target.value);
+                  setPage(1);
+                }}
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
               />
             </div>
@@ -150,7 +170,10 @@ export default function OrdersPage({ orders }) {
                 type="date"
                 value={endDate}
                 min={startDate || undefined}
-                onChange={(event) => setEndDate(event.target.value)}
+                onChange={(event) => {
+                  setEndDate(event.target.value);
+                  setPage(1);
+                }}
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
               />
             </div>
@@ -160,6 +183,7 @@ export default function OrdersPage({ orders }) {
                 onClick={() => {
                   setStartDate('');
                   setEndDate('');
+                  setPage(1);
                 }}
                 className="h-10 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
               >
@@ -173,9 +197,6 @@ export default function OrdersPage({ orders }) {
             End date cannot be earlier than start date.
           </p>
         )}
-        <p className="sr-only" aria-live="polite">
-          {filteredOrders.length} orders displayed
-        </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-230 text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
@@ -197,7 +218,7 @@ export default function OrdersPage({ orders }) {
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((order) => (
+                visibleOrders.map((order) => (
                   <tr key={order.trackingNumber} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{order.trackingNumber}</td>
                     <td className="px-5 py-4 text-heading">{order.customer}</td>
@@ -229,6 +250,52 @@ export default function OrdersPage({ orders }) {
             </tbody>
           </table>
         </div>
+        <nav
+          aria-label="Orders pagination"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3"
+        >
+          <p className="text-sm text-muted" aria-live="polite">
+            Showing {filteredOrders.length === 0 ? 0 : firstOrderIndex + 1}–{lastOrderIndex} of {filteredOrders.length} orders
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-muted">
+              Rows per page
+              <select
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-border bg-background px-2 text-sm text-heading"
+              >
+                {[5, 10, 20, 50].map((size) => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
+              </select>
+            </label>
+            <span className="text-sm text-muted">
+              Page {currentPage} of {pageCount}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage === pageCount}
+                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </nav>
       </section>
     </main>
   );
