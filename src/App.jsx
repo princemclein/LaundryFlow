@@ -11,6 +11,8 @@ import OrderDetailsPage from './components/OrderDetails';
 import CustomersPage from './components/Customers';
 import CustomerDetailsPage from './components/CustomerDetails';
 import CustomerFormPage from './components/CustomerForm';
+import ServicesPage from './components/Services';
+import ServiceFormPage from './components/ServiceForm';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
@@ -43,6 +45,7 @@ export default function App({ customers = mockCustomers }) {
       statusHistory: order.statusHistory ?? createInitialStatusHistory(order),
     })),
   );
+  const [services, setServices] = useState([]);
   const [route, setRoute] = useState(() =>
     routeFromLocation(window.location.pathname, window.location.hash),
   );
@@ -87,6 +90,34 @@ export default function App({ customers = mockCustomers }) {
     setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'));
   };
 
+  const saveService = (service) => {
+    if (service.id) {
+      setServices((currentServices) =>
+        currentServices.map((current) =>
+          current.id === service.id ? service : current,
+        ),
+      );
+    } else {
+      setServices((currentServices) => [
+        ...currentServices,
+        { ...service, id: crypto.randomUUID() },
+      ]);
+    }
+
+    window.history.pushState({}, '', '/admin/services');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const toggleServiceAvailability = (serviceId) => {
+    setServices((currentServices) =>
+      currentServices.map((service) =>
+        service.id === serviceId
+          ? { ...service, isAvailable: !service.isAvailable }
+          : service,
+      ),
+    );
+  };
+
   const isPublicTracking = route.page === 'tracking';
 
   useEffect(() => {
@@ -106,6 +137,8 @@ export default function App({ customers = mockCustomers }) {
               ? 'orders'
               : route.page === 'customer-details' || route.page === 'customer-form'
                 ? 'customers'
+                : route.page === 'service-form'
+                  ? 'services'
                 : route.page
           }
         />
@@ -118,6 +151,19 @@ export default function App({ customers = mockCustomers }) {
         />
       ) : route.page === 'orders' ? (
         <OrdersPage orders={orders} />
+      ) : route.page === 'services' ? (
+        <ServicesPage
+          services={services}
+          onToggleAvailability={toggleServiceAvailability}
+        />
+      ) : route.page === 'service-form' ? (
+        <ServiceFormPage
+          key={`${route.mode}:${route.serviceId ?? ''}`}
+          mode={route.mode}
+          serviceId={route.serviceId}
+          services={services}
+          onSave={saveService}
+        />
       ) : route.page === 'customers' ? (
         <CustomersPage customers={customers} />
       ) : route.page === 'customer-details' ? (

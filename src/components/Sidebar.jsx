@@ -17,7 +17,7 @@ const navigationItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: faGaugeHigh, page: 'dashboard' },
   { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
   { label: 'Customers', href: '/admin/customers', icon: faUsers, page: 'customers' },
-  { label: 'Services', href: '#services', icon: faSoap },
+  { label: 'Services', href: '/admin/services', icon: faSoap, page: 'services' },
   { label: 'Reports', href: '#reports', icon: faChartLine },
 ]
 

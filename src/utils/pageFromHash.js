@@ -17,6 +17,25 @@ export function routeFromLocation(pathname, hash = '') {
     return { page: 'dashboard', trackingNumber: null };
   }
   if (pathname === '/admin/orders') return { page: 'orders', trackingNumber: null };
+  if (pathname === '/admin/services') return { page: 'services' };
+  if (pathname === '/admin/services/new') {
+    return { page: 'service-form', mode: 'create', serviceId: null };
+  }
+  if (
+    pathname.startsWith('/admin/services/')
+    && pathname.endsWith('/edit')
+  ) {
+    let serviceId = pathname.slice(
+      '/admin/services/'.length,
+      -'/edit'.length,
+    );
+    try {
+      serviceId = decodeURIComponent(serviceId);
+    } catch {
+      serviceId = '';
+    }
+    return { page: 'service-form', mode: 'edit', serviceId };
+  }
   if (pathname === '/admin/customers') {
     return { page: 'customers', trackingNumber: null };
   }
