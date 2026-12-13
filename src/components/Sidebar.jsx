@@ -16,7 +16,7 @@ import DisplayToggle from './DisplayToggle'
 const navigationItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: faGaugeHigh, page: 'dashboard' },
   { label: 'Orders', href: '/admin/orders', icon: faClipboardList, page: 'orders' },
-  { label: 'Customers', href: '#customers', icon: faUsers },
+  { label: 'Customers', href: '/admin/customers', icon: faUsers, page: 'customers' },
   { label: 'Services', href: '#services', icon: faSoap },
   { label: 'Reports', href: '#reports', icon: faChartLine },
 ]
@@ -51,15 +51,9 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
             <li key={label} className="shrink-0">
               <a
                 href={href}
-                aria-current={
-                  (activePage === 'dashboard' && page === 'dashboard') ||
-                  (activePage === 'orders' && page === 'orders')
-                    ? 'page'
-                    : undefined
-                }
+                aria-current={activePage === page ? 'page' : undefined}
                 className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  (activePage === 'dashboard' && page === 'dashboard') ||
-                  (activePage === 'orders' && page === 'orders')
+                  activePage === page
                     ? 'bg-accent-light text-brand'
                     : 'text-muted hover:bg-background hover:text-heading'
                 }`}

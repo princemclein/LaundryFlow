@@ -8,6 +8,7 @@ import RecentActivityPage, {
 } from './components/RecentActivity';
 import OrdersPage from './components/Orders';
 import OrderDetailsPage from './components/OrderDetails';
+import CustomersPage from './components/Customers';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
@@ -108,6 +109,8 @@ export default function App() {
         />
       ) : route.page === 'orders' ? (
         <OrdersPage orders={orders} />
+      ) : route.page === 'customers' ? (
+        <CustomersPage />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage
           key={route.trackingNumber}

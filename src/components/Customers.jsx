@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+
+export default function CustomersPage({ customers = [] }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const query = searchQuery.trim().toLowerCase();
+  const filteredCustomers = customers.filter((customer) =>
+    customer.name.toLowerCase().includes(query)
+    || customer.phoneNumber.toLowerCase().includes(query),
+  );
+
+  return (
+    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold">Customers</h1>
+        <p className="mt-1 text-sm text-muted">
+          Manage and view your laundry shop customers.
+        </p>
+      </header>
+
+      <section
+        aria-label="Customers content"
+        className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+      >
+        <div className="border-b border-border p-4">
+          <label htmlFor="customer-search" className="sr-only">
+            Search customers
+          </label>
+          <div className="relative w-full sm:max-w-md">
+            <FontAwesomeIcon
+              icon={faMagnifyingGlass}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 w-4 -translate-y-1/2 text-muted"
+            />
+            <input
+              id="customer-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search by customer name or phone number"
+              className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear customer search"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+              >
+                <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-230 text-left text-sm">
+            <thead className="bg-background text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th scope="col" className="px-5 py-3 font-medium">Customer Name</th>
+                <th scope="col" className="px-5 py-3 font-medium">Phone Number</th>
+                <th scope="col" className="px-5 py-3 font-medium">Total Orders</th>
+                <th scope="col" className="px-5 py-3 font-medium">Total Spent</th>
+                <th scope="col" className="px-5 py-3 font-medium">Date Registered</th>
+                <th scope="col" className="px-5 py-3 font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {customers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
+                    Customer records will appear here once connected.
+                  </td>
+                </tr>
+              ) : filteredCustomers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
+                    No customers match your search.
+                  </td>
+                </tr>
+              ) : (
+                filteredCustomers.map((customer) => (
+                  <tr key={customer.id} className="border-t border-border">
+                    <td className="px-5 py-4 font-medium text-heading">{customer.name}</td>
+                    <td className="px-5 py-4 text-heading">{customer.phoneNumber}</td>
+                    <td className="px-5 py-4 text-heading">{customer.totalOrders}</td>
+                    <td className="px-5 py-4 text-heading">{customer.totalSpent}</td>
+                    <td className="px-5 py-4 text-muted">{customer.dateRegistered}</td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        disabled
+                        title="Customer details coming soon"
+                        aria-label={`View customer details for ${customer.name}`}
+                        className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  );
+}
