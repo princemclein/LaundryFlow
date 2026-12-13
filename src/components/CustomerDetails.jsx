@@ -27,7 +27,7 @@ export default function CustomerDetailsPage({
 
   if (!customer) {
     return (
-      <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+      <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
         <a
           href="/admin/customers"
           className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline"
@@ -46,7 +46,7 @@ export default function CustomerDetailsPage({
   }
 
   return (
-    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+    <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <a
         href="/admin/customers"
         className="mb-5 flex items-center gap-2 text-sm font-medium text-brand hover:underline"

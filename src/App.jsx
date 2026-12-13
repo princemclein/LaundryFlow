@@ -135,7 +135,7 @@ export default function App({
   }, [isPublicTracking]);
 
   return (
-    <div className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen md:flex md:h-screen md:overflow-hidden'} bg-background text-heading transition-colors`}>
+    <div className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen lg:flex lg:h-screen lg:overflow-hidden'} bg-background text-heading transition-colors`}>
       {!isPublicTracking && (
         <Sidebar
           theme={theme}
@@ -207,7 +207,7 @@ export default function App({
       ) : route.page === 'recent-activity' ? (
         <RecentActivityPage />
       ) : (
-        <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+        <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
           <header className="mb-8">
             <h1 className="text-2xl font-semibold">Dashboard</h1>
             <p className="mt-1 text-sm text-muted">

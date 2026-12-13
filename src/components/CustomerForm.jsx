@@ -35,7 +35,7 @@ export default function CustomerFormPage({
 
   if (isEditing && !customer) {
     return (
-      <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+      <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
         <a
           href="/admin/customers"
           className="mb-5 inline-block text-sm font-medium text-brand hover:underline"
@@ -55,7 +55,7 @@ export default function CustomerFormPage({
   const title = isEditing ? 'Edit Customer' : 'Create Customer';
 
   return (
-    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+    <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">{title}</h1>
       </header>

@@ -112,7 +112,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
   };
 
   return (
-    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+    <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Staff Management</h1>
@@ -285,7 +285,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="staff-form-title"
-            className="my-auto w-full max-w-xl rounded-xl border border-border bg-surface p-5 shadow-xl"
+            className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-xl"
           >
             <div className="mb-5 flex items-start justify-between gap-4">
               <h2 id="staff-form-title" className="text-xl font-semibold">

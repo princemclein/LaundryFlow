@@ -87,7 +87,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
 
   if (!order) {
     return (
-      <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+      <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
         <button
           type="button"
           onClick={returnToOrders}
@@ -107,7 +107,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
   }
 
   return (
-    <main className="min-w-0 flex-1 p-5 md:ml-64 md:h-screen md:overflow-y-auto md:p-8">
+    <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <button
         type="button"
         onClick={returnToOrders}
@@ -140,7 +140,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
         </div>
       </header>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
         <section aria-labelledby="order-tracking" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
           <h2 id="order-tracking" className="mb-4 font-semibold">Order Tracking</h2>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

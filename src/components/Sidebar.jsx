@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import logo from '../assets/brand/Logo.png'
 import whiteLogo from '../assets/brand/Logo_white.png'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
+  faBars,
   faChartLine,
   faCreditCard,
   faComments,
@@ -10,6 +12,7 @@ import {
   faClipboardList,
   faRightFromBracket,
   faSoap,
+  faXmark,
   faUserGroup,
   faUsers,
 } from '@fortawesome/free-solid-svg-icons'
@@ -32,77 +35,100 @@ const accountItems = [
 ]
 
 export default function Sidebar({ theme, onToggleTheme, activePage }) {
-  return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 md:fixed md:inset-y-0 md:left-0 md:h-screen md:w-64 md:border-b-0 md:border-r md:px-4 md:py-6">
-      <a
-        href="/admin/dashboard"
-        aria-label="LaundryFlow dashboard"
-        className="flex items-center md:px-2"
-      >
-        <img
-          src={theme === 'dark' ? whiteLogo : logo}
-          alt="LaundryFlow"
-          className="h-auto w-44"
-        />
-      </a>
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const closeMobileMenu = () => setMobileMenuOpen(false)
 
-      <nav aria-label="Main navigation" className="mt-6 md:mt-10">
-        <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
-          Workspace
-        </p>
-        <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {navigationItems.map(({ label, href, icon, page, disabled }) => (
-            <li key={label} className="shrink-0">
-              {disabled ? (
-                <button
-                  type="button"
-                  disabled
-                  title="Coming soon"
-                  className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted opacity-50"
-                >
-                  <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
-                  <span className="flex-1">{label}</span>
-                  <span className="ml-2 text-[9px] uppercase tracking-wide">Soon</span>
-                </button>
-              ) : (
+  return (
+    <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+      <div className="flex items-center justify-between">
+        <a
+          href="/admin/dashboard"
+          aria-label="LaundryFlow dashboard"
+          onClick={closeMobileMenu}
+          className="flex items-center lg:px-2"
+        >
+          <img
+            src={theme === 'dark' ? whiteLogo : logo}
+            alt="LaundryFlow"
+            className="h-auto w-44"
+          />
+        </a>
+        <button
+          type="button"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="main-navigation-menu"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-heading transition-colors hover:bg-background lg:hidden"
+        >
+          <FontAwesomeIcon icon={mobileMenuOpen ? faXmark : faBars} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        id="main-navigation-menu"
+        className={`${mobileMenuOpen ? 'block' : 'hidden'} md:mt-4 lg:flex lg:flex-1 lg:flex-col`}
+      >
+        <nav aria-label="Main navigation" className="mt-6 lg:mt-10">
+          <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
+            Workspace
+          </p>
+          <ul className="flex flex-col gap-1">
+            {navigationItems.map(({ label, href, icon, page, disabled }) => (
+              <li key={label}>
+                {disabled ? (
+                  <button
+                    type="button"
+                    disabled
+                    title="Coming soon"
+                    className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted opacity-50"
+                  >
+                    <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
+                    <span className="flex-1">{label}</span>
+                    <span className="ml-2 text-[9px] uppercase tracking-wide">Soon</span>
+                  </button>
+                ) : (
+                  <a
+                    href={href}
+                    onClick={closeMobileMenu}
+                    aria-current={activePage === page ? 'page' : undefined}
+                    className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                      activePage === page
+                        ? 'bg-accent-light text-brand'
+                        : 'text-muted hover:bg-background hover:text-heading'
+                    }`}
+                  >
+                    <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
+                    {label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Account navigation" className="mt-6 lg:mt-auto">
+          <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
+            Account
+          </p>
+          <ul className="flex flex-col gap-1">
+            {accountItems.map(({ label, href, icon }) => (
+              <li key={label}>
                 <a
                   href={href}
-                  aria-current={activePage === page ? 'page' : undefined}
-                  className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    activePage === page
-                      ? 'bg-accent-light text-brand'
-                      : 'text-muted hover:bg-background hover:text-heading'
-                  }`}
+                  onClick={closeMobileMenu}
+                  className="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-heading"
                 >
                   <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
                   {label}
                 </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <nav aria-label="Account navigation" className="mt-6 md:mt-auto">
-        <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
-          Account
-        </p>
-        <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-          {accountItems.map(({ label, href, icon }) => (
-            <li key={label} className="shrink-0">
-              <a
-                href={href}
-                className="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-heading"
-              >
-                <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <DisplayToggle theme={theme} onToggle={onToggleTheme} />
+        <DisplayToggle theme={theme} onToggle={onToggleTheme} />
+      </div>
     </aside>
   )
 }
