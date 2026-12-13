@@ -21,7 +21,7 @@ const navigationItems = [
   { label: 'Customers', href: '/admin/customers', icon: faUsers, page: 'customers' },
   { label: 'Services & Pricing', href: '/admin/services', icon: faSoap, page: 'services' },
   { label: 'Payments', href: '/admin/payments', icon: faCreditCard, page: 'payments' },
-  { label: 'Staff Management', icon: faUserGroup, disabled: true },
+  { label: 'Staff Management', href: '/admin/staff', icon: faUserGroup, page: 'staff' },
   { label: 'Reports & Analytics', href: '/admin/reports', icon: faChartLine, page: 'reports' },
   { label: 'Settings', icon: faGear, disabled: true },
 ]
