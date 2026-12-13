@@ -14,6 +14,7 @@ import CustomerFormPage from './components/CustomerForm';
 import ServicesPage from './components/Services';
 import ServiceFormPage from './components/ServiceForm';
 import PaymentsPage from './components/Payments';
+import ReportsPage from './components/Reports';
 import CustomerTrackingPage from './components/CustomerTracking';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
@@ -154,6 +155,8 @@ export default function App({ customers = mockCustomers, payments = [] }) {
         <OrdersPage orders={orders} />
       ) : route.page === 'payments' ? (
         <PaymentsPage payments={payments} />
+      ) : route.page === 'reports' ? (
+        <ReportsPage />
       ) : route.page === 'services' ? (
         <ServicesPage
           services={services}
