@@ -123,7 +123,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
         <button
           type="button"
           onClick={openCreateForm}
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Add Staff
         </button>
@@ -388,7 +388,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
               <div className="flex items-center gap-3 border-t border-border pt-4">
                 <button
                   type="submit"
-                  className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+                  className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
                 >
                   {formMode === 'create' ? 'Add Staff' : 'Save Changes'}
                 </button>

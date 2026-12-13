@@ -85,7 +85,7 @@ function TrackingForm({ value, onChange, onSubmit }) {
       />
       <button
         type="submit"
-        className="h-12 rounded-lg bg-brand px-6 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        className="h-12 rounded-lg bg-brand px-6 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90"
       >
         Track order
       </button>

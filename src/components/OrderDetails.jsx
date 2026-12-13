@@ -194,7 +194,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
                 type="button"
                 onClick={handleStatusUpdate}
                 disabled={selectedStatus === order.orderStatus}
-                className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Update Status
               </button>

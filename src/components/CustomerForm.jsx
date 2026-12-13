@@ -138,7 +138,7 @@ export default function CustomerFormPage({
           <div className="flex items-center gap-3 border-t border-border pt-5">
             <button
               type="submit"
-              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
             >
               {isEditing ? 'Save Changes' : 'Save Customer'}
             </button>

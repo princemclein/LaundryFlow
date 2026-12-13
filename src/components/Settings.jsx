@@ -176,7 +176,7 @@ export default function SettingsPage() {
             <div className="border-t border-border pt-4">
               <button
                 type="submit"
-                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
               >
                 Save Business Information
               </button>
@@ -279,7 +279,7 @@ export default function SettingsPage() {
             <div className="border-t border-border pt-4">
               <button
                 type="submit"
-                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
               >
                 Save Operating Hours
               </button>

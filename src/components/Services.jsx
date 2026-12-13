@@ -39,7 +39,7 @@ export default function ServicesPage({
         </div>
         <a
           href="/admin/services/new"
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand/90"
+          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Create Service
         </a>

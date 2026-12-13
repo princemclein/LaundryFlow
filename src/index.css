@@ -3,6 +3,7 @@
 @theme {
   /* Brand */
   --color-brand: #142D4E;
+  --color-on-brand: #FFFFFF;
   --color-accent: #20B8A6;
   --color-accent-light: #E8F8F5;
 
@@ -17,6 +18,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-brand: #8CE8D8;
+  --color-on-brand: #142D4E;
   --color-accent-light: #173B3A;
   --color-background: #111827;
   --color-surface: #1F2937;
