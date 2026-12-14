@@ -9,6 +9,7 @@ import {
   faUser,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import StaffDashboard from './StaffDashboard';
 import logo from '../assets/brand/Logo.png';
 import whiteLogo from '../assets/brand/Logo_white.png';
 
@@ -127,12 +128,16 @@ export default function StaffLayout({ page, theme }) {
             </button>
           </div>
         </header>
-        <section
-          aria-label={`${details.title} content`}
-          className="rounded-xl border border-border bg-surface p-5 text-sm text-muted shadow-sm"
-        >
-          This page is a placeholder for upcoming staff features.
-        </section>
+        {page === 'staff-dashboard' ? (
+          <StaffDashboard />
+        ) : (
+          <section
+            aria-label={`${details.title} content`}
+            className="rounded-xl border border-border bg-surface p-5 text-sm text-muted shadow-sm"
+          >
+            This page is a placeholder for upcoming staff features.
+          </section>
+        )}
       </main>
     </div>
   );
