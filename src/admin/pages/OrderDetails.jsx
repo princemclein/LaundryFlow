@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faCheck, faChevronDown, faCopy } from '@fortawesome/free-solid-svg-icons';
-import { calculatePaymentSummary, updateOrderStatus } from '../data/mockOrders';
-import { getPublicTrackingUrl } from '../utils/trackingUrl';
+import { calculatePaymentSummary, updateOrderStatus } from '../../data/mockOrders';
+import { getPublicTrackingUrl } from '../../utils/trackingUrl';
 
 const orderStatuses = [
   'Received',

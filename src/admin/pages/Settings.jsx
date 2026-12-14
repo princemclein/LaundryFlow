@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   validateBusinessInfo,
   validateOperatingHours,
-} from '../utils/validateSettings';
+} from '../../utils/validateSettings';
 
 const daysOfWeek = [
   'Monday',

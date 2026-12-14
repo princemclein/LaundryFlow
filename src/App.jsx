@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
-import Sidebar from './components/Sidebar';
+import Sidebar from './admin/layouts/Sidebar';
 import AttentionOrdersPage, {
   AttentionOrdersTable,
-} from './components/AttentionOrders';
+} from './admin/pages/AttentionOrders';
 import RecentActivityPage, {
   RecentActivitySection,
-} from './components/RecentActivity';
-import OrdersPage from './components/Orders';
-import OrderDetailsPage from './components/OrderDetails';
-import CustomersPage from './components/Customers';
-import CustomerDetailsPage from './components/CustomerDetails';
-import CustomerFormPage from './components/CustomerForm';
-import ServicesPage from './components/Services';
-import ServiceFormPage from './components/ServiceForm';
-import PaymentsPage from './components/Payments';
-import ReportsPage from './components/Reports';
-import StaffPage from './components/Staff';
-import SettingsPage from './components/Settings';
-import CustomerTrackingPage from './components/CustomerTracking';
-import StaffLayout from './components/StaffLayout';
+} from './admin/pages/RecentActivity';
+import OrdersPage from './admin/pages/Orders';
+import OrderDetailsPage from './admin/pages/OrderDetails';
+import CustomersPage from './admin/pages/Customers';
+import CustomerDetailsPage from './admin/pages/CustomerDetails';
+import CustomerFormPage from './admin/pages/CustomerForm';
+import ServicesPage from './admin/pages/Services';
+import ServiceFormPage from './admin/pages/ServiceForm';
+import PaymentsPage from './admin/pages/Payments';
+import ReportsPage from './admin/pages/Reports';
+import StaffPage from './admin/pages/Staff';
+import SettingsPage from './admin/pages/Settings';
+import CustomerTrackingPage from './customer/pages/CustomerTracking';
+import StaffLayout from './staff/layouts/StaffLayout';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';

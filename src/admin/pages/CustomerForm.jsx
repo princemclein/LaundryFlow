@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { validateCustomerForm } from '../utils/validateCustomerForm';
+import { validateCustomerForm } from '../../utils/validateCustomerForm';
 
 export default function CustomerFormPage({
   customers = [],

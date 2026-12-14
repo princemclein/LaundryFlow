@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import logo from '../assets/brand/Logo.png'
-import whiteLogo from '../assets/brand/Logo_white.png'
+import logo from '../../common/assets/brand/Logo.png'
+import whiteLogo from '../../common/assets/brand/Logo_white.png'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faBars,
@@ -16,7 +16,7 @@ import {
   faUserGroup,
   faUsers,
 } from '@fortawesome/free-solid-svg-icons'
-import DisplayToggle from './DisplayToggle'
+import DisplayToggle from '../components/DisplayToggle'
 
 const navigationItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: faGaugeHigh, page: 'dashboard' },

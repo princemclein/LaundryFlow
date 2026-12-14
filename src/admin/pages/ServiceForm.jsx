@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { validateServiceForm } from '../utils/validateServiceForm';
+import { validateServiceForm } from '../../utils/validateServiceForm';
 
 export default function ServiceFormPage({
   mode = 'create',

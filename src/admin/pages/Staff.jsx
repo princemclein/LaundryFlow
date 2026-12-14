@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
-import Pagination from './Pagination';
-import { validateStaffForm } from '../utils/validateStaffForm';
+import Pagination from '../../common/components/Pagination';
+import { validateStaffForm } from '../../utils/validateStaffForm';
 
 const emptyValues = {
   name: '',

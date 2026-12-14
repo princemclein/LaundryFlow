@@ -9,9 +9,9 @@ import {
   faUser,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import StaffDashboard from './StaffDashboard';
-import logo from '../assets/brand/Logo.png';
-import whiteLogo from '../assets/brand/Logo_white.png';
+import StaffDashboard from '../pages/StaffDashboard';
+import logo from '../../common/assets/brand/Logo.png';
+import whiteLogo from '../../common/assets/brand/Logo_white.png';
 
 const navigationItems = [
   { label: 'Dashboard', href: '/staff/dashboard', page: 'staff-dashboard', icon: faGaugeHigh },

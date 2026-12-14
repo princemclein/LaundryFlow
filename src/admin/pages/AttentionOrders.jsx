@@ -3,7 +3,7 @@ import {
   getPageItems,
   ORDERS_PER_PAGE,
   shouldPaginateOrders,
-} from '../utils/pagination';
+} from '../../utils/pagination';
 
 const PREVIEW_LIMIT = 5;
 

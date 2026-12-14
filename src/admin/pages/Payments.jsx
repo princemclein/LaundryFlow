@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { getPageItems } from '../utils/pagination';
-import Pagination from './Pagination';
+import { getPageItems } from '../../utils/pagination';
+import Pagination from '../../common/components/Pagination';
 
 const paymentSummary = [
   'Total Payments Received',
