@@ -6,6 +6,13 @@ export function pageFromHash(hash) {
 }
 
 export function routeFromLocation(pathname, hash = '') {
+  if (pathname === '/staff' || pathname === '/staff/' || pathname === '/staff/dashboard') {
+    return { page: 'staff-dashboard' };
+  }
+  if (pathname === '/staff/orders') return { page: 'staff-orders' };
+  if (pathname === '/staff/orders/new') return { page: 'staff-order-new' };
+  if (pathname.startsWith('/staff/')) return { page: 'staff-dashboard' };
+
   if (
     (pathname === '/' || pathname === '/admin' || pathname === '/admin/dashboard')
     && (hash === '#orders' || hash === '#attention-orders' || hash === '#recent-activity')

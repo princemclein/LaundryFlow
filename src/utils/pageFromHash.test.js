@@ -82,6 +82,18 @@ test('resolves browser dashboard routes', () => {
   });
 });
 
+test('resolves staff workspace routes separately from admin routes', () => {
+  assert.deepEqual(routeFromLocation('/staff'), { page: 'staff-dashboard' });
+  assert.deepEqual(routeFromLocation('/staff/dashboard'), {
+    page: 'staff-dashboard',
+  });
+  assert.deepEqual(routeFromLocation('/staff/orders'), { page: 'staff-orders' });
+  assert.deepEqual(routeFromLocation('/staff/orders/new'), {
+    page: 'staff-order-new',
+  });
+  assert.deepEqual(routeFromLocation('/admin/staff'), { page: 'staff' });
+});
+
 test('resolves public tracking entry and order URLs', () => {
   assert.deepEqual(routeFromLocation('/track'), {
     page: 'tracking',

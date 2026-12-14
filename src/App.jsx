@@ -18,6 +18,7 @@ import ReportsPage from './components/Reports';
 import StaffPage from './components/Staff';
 import SettingsPage from './components/Settings';
 import CustomerTrackingPage from './components/CustomerTracking';
+import StaffLayout from './components/StaffLayout';
 import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
@@ -127,12 +128,23 @@ export default function App({
   };
 
   const isPublicTracking = route.page === 'tracking';
+  const isStaffPage = route.page.startsWith('staff-');
 
   useEffect(() => {
     document.title = isPublicTracking
       ? 'Track Your Order | LaundryFlow'
-      : 'Laundry Flow | Admin Dashboard';
-  }, [isPublicTracking]);
+      : isStaffPage
+        ? 'LaundryFlow Staff'
+        : 'Laundry Flow | Admin Dashboard';
+  }, [isPublicTracking, isStaffPage]);
+
+  if (isStaffPage) {
+    return (
+      <div className="min-h-screen bg-background text-heading transition-colors">
+        <StaffLayout page={route.page} theme={theme} />
+      </div>
+    );
+  }
 
   return (
     <div className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen lg:flex lg:h-screen lg:overflow-hidden'} bg-background text-heading transition-colors`}>
