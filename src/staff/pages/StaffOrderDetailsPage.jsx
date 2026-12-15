@@ -93,9 +93,11 @@ export default function StaffOrderDetailsPage({
   const previewRemainingBalance = remainingBalance === null
     ? null
     : roundAmount(Math.max(remainingBalance - previewAmount, 0));
-  const canRecordPayment = paymentSummary?.totalAmount !== null
+  const isOrderCancelled = order?.orderStatus === 'Cancelled';
+  const hasPaymentTotals = paymentSummary?.totalAmount !== null
     && paymentSummary?.previouslyPaid !== null
     && remainingBalance !== null;
+  const canRecordPayment = hasPaymentTotals && !isOrderCancelled;
 
   const requestPaymentConfirmation = () => {
     const trimmedPaymentAmount = paymentAmount.trim();
@@ -103,7 +105,9 @@ export default function StaffOrderDetailsPage({
     setPaymentError('');
     setPaymentMessage('');
 
-    if (!canRecordPayment) {
+    if (isOrderCancelled) {
+      setPaymentError('Payments cannot be recorded for cancelled orders.');
+    } else if (!hasPaymentTotals) {
       setPaymentError('Payment totals are unavailable; payment cannot be recorded.');
     } else if (trimmedPaymentAmount === '' || (Number.isFinite(rawNumber) && rawNumber <= 0)) {
       setPaymentError('Enter a payment amount greater than zero.');
@@ -118,6 +122,12 @@ export default function StaffOrderDetailsPage({
 
   const confirmPaymentRecording = () => {
     if (!order || !pendingPayment) return;
+    if (order.orderStatus === 'Cancelled') {
+      setPaymentError('Payments cannot be recorded for cancelled orders.');
+      setPendingPayment(null);
+      return;
+    }
+
     const updatedOrder = recordStaffPayment(order, {
       ...pendingPayment,
       paidAt: new Date().toISOString(),
@@ -158,6 +168,11 @@ export default function StaffOrderDetailsPage({
     )));
     setSelectedStatus(pendingStatus);
     setStatusMessage(`Status updated to ${pendingStatus}. This change is temporary.`);
+    if (pendingStatus === 'Cancelled') {
+      setPendingPayment(null);
+      setPaymentError('');
+      setPaymentMessage('');
+    }
     setPendingStatus('');
     setReleaseBalanceConfirmed(false);
   };
@@ -299,7 +314,11 @@ export default function StaffOrderDetailsPage({
                   </select>
                 </div>
               </div>
-              {!canRecordPayment ? (
+              {isOrderCancelled ? (
+                <p className="mt-3 text-sm text-muted">
+                  Payments cannot be recorded for cancelled orders.
+                </p>
+              ) : !hasPaymentTotals ? (
                 <p className="mt-3 text-sm text-muted">
                   Payment details are unavailable. Payment recording is disabled.
                 </p>

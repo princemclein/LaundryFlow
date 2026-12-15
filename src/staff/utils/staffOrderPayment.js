@@ -60,6 +60,10 @@ export function getStaffPaymentSummary(order) {
 }
 
 export function recordStaffPayment(order, { amount, method, paidAt }) {
+  if (!order || order.orderStatus === 'Cancelled') {
+    return null;
+  }
+
   const summary = getStaffPaymentSummary(order);
   const paymentAmount = parseStaffPaymentAmount(amount);
   if (

@@ -127,3 +127,37 @@ test('records rounded two-decimal values consistently in payment records and ord
   assert.equal(paid.outstandingBalance, 0);
   assert.equal(paid.paymentStatus, 'Paid');
 });
+
+test('rejects payments for cancelled orders while allowing released orders with a balance', () => {
+  const cancelledOrder = {
+    orderStatus: 'Cancelled',
+    totalAmountValue: 540,
+    amountPaidValue: 0,
+    outstandingBalance: 540,
+    paymentStatus: 'Unpaid',
+    paymentRecords: [],
+  };
+  assert.equal(
+    recordStaffPayment(cancelledOrder, { amount: 100, method: 'Cash', paidAt: 'now' }),
+    null,
+  );
+  assert.equal(cancelledOrder.paymentRecords.length, 0);
+
+  const releasedOrder = {
+    orderStatus: 'Released',
+    totalAmountValue: 540,
+    amountPaidValue: 200,
+    outstandingBalance: 340,
+    paymentStatus: 'Partially Paid',
+    paymentRecords: [{ amount: 200, method: 'Cash', paidAt: 'earlier' }],
+  };
+  const updated = recordStaffPayment(releasedOrder, {
+    amount: 340,
+    method: 'GCash',
+    paidAt: 'settled',
+  });
+  assert.equal(updated.amountPaidValue, 540);
+  assert.equal(updated.outstandingBalance, 0);
+  assert.equal(updated.paymentStatus, 'Paid');
+  assert.equal(updated.paymentRecords.length, 2);
+});
