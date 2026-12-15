@@ -34,9 +34,9 @@ export default function StaffDashboard() {
 
       <section
         aria-labelledby="staff-attention-heading"
-        className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+        className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <header className="border-b border-border px-5 py-4">
+        <header className="border-b border-border px-4 py-4 sm:px-5">
           <h2 id="staff-attention-heading" className="font-semibold">
             Orders needing attention
           </h2>
@@ -78,9 +78,9 @@ export default function StaffDashboard() {
 
       <section
         aria-labelledby="staff-activity-heading"
-        className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+        className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <header className="border-b border-border px-5 py-4">
+        <header className="border-b border-border px-4 py-4 sm:px-5">
           <h2 id="staff-activity-heading" className="font-semibold">
             Recent activity
           </h2>
@@ -88,7 +88,7 @@ export default function StaffDashboard() {
             Order received, status updated, payment recorded, and order released.
           </p>
         </header>
-        <p className="px-5 py-12 text-center text-sm text-muted">
+        <p className="px-4 py-12 text-center text-sm text-muted sm:px-5">
           Staff activity will appear here once connected.
         </p>
       </section>

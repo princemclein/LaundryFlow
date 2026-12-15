@@ -122,7 +122,7 @@ export default function StaffReceiveOrderPage({
       {confirmed ? (
         <section
           aria-labelledby="receive-order-confirmed-heading"
-          className="max-w-3xl rounded-xl border border-border bg-surface p-6 shadow-sm"
+          className="max-w-3xl rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6"
         >
           <h2 id="receive-order-confirmed-heading" className="text-xl font-semibold">
             Order confirmation preview
@@ -145,13 +145,13 @@ export default function StaffReceiveOrderPage({
             </div>
           </div>
           <dl className="mt-5 space-y-2 border-t border-border pt-5 text-sm">
-            <div className="flex justify-between gap-4">
+            <div className="flex flex-wrap justify-between gap-2 sm:gap-4">
               <dt className="text-muted">Customer</dt>
-              <dd className="text-right font-medium text-heading">{customerName}</dd>
+              <dd className="min-w-0 break-words text-right font-medium text-heading">{customerName}</dd>
             </div>
-            <div className="flex justify-between gap-4">
+            <div className="flex flex-wrap justify-between gap-2 sm:gap-4">
               <dt className="text-muted">Contact number</dt>
-              <dd className="text-right font-medium text-heading">{customerPhone}</dd>
+              <dd className="min-w-0 break-words text-right font-medium text-heading">{customerPhone}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Services</dt>
@@ -172,17 +172,17 @@ export default function StaffReceiveOrderPage({
           </dl>
           <a
             href="/staff/orders"
-            className="mt-6 inline-block rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-heading transition-colors hover:bg-background"
+            className="mt-6 inline-block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-heading transition-colors hover:bg-background sm:w-auto"
           >
             Back to Orders
           </a>
         </section>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <section
               aria-labelledby="customer-information-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h2 id="customer-information-heading" className="font-semibold">
                 Customer information
@@ -301,7 +301,7 @@ export default function StaffReceiveOrderPage({
 
             <section
               aria-labelledby="laundry-services-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h2 id="laundry-services-heading" className="font-semibold">
                 Laundry services
@@ -341,7 +341,7 @@ export default function StaffReceiveOrderPage({
                     type="button"
                     onClick={addItem}
                     disabled={!selectedServiceId}
-                    className="h-10 self-end rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-10 w-full rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:self-end"
                   >
                     <FontAwesomeIcon icon={faPlus} aria-hidden="true" className="mr-2" />
                     Add service
@@ -356,8 +356,8 @@ export default function StaffReceiveOrderPage({
                 <ul className="mt-5 divide-y divide-border border-y border-border">
                   {items.map(({ service, quantity }) => (
                     <li key={service.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
-                      <div>
-                        <p className="font-medium text-heading">{service.name}</p>
+                      <div className="min-w-0">
+                        <p className="break-words font-medium text-heading">{service.name}</p>
                         <p className="mt-1 text-xs text-muted">
                           {currency.format(Number(service.price))} / {service.pricingUnit}
                         </p>
@@ -405,10 +405,10 @@ export default function StaffReceiveOrderPage({
             </section>
           </div>
 
-          <aside className="space-y-6">
+          <aside className="min-w-0 space-y-6">
             <section
               aria-labelledby="order-summary-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:sticky xl:top-8"
+              className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5 xl:sticky xl:top-8"
             >
               <h2 id="order-summary-heading" className="font-semibold">Order summary</h2>
               {items.length === 0 ? (
@@ -419,7 +419,7 @@ export default function StaffReceiveOrderPage({
                 <ul className="mt-4 space-y-3">
                   {items.map(({ service, quantity }) => (
                     <li key={service.id} className="flex justify-between gap-3 text-sm">
-                      <span className="min-w-0 text-muted">
+                      <span className="min-w-0 break-words text-muted">
                         {service.name}
                         <span className="block text-xs">
                           {quantity || 0} {service.pricingUnit} × {currency.format(Number(service.price))}

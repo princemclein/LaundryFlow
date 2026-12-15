@@ -69,10 +69,10 @@ export default function StaffOrdersPage({ orders = [] }) {
   return (
     <section
       aria-label="Staff orders"
-      className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+      className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
     >
       <div className="flex flex-wrap gap-3 border-b border-border p-4 lg:items-end">
-        <div className="w-full sm:max-w-md">
+        <div className="min-w-0 w-full sm:max-w-md">
           <label htmlFor="staff-order-search" className="sr-only">
             Search orders
           </label>
@@ -136,8 +136,8 @@ export default function StaffOrdersPage({ orders = [] }) {
             />
           </div>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
+          <div className="w-full sm:w-auto">
             <label
               htmlFor="staff-order-start-date"
               className="mb-1 block text-xs font-medium text-muted"
@@ -156,7 +156,7 @@ export default function StaffOrdersPage({ orders = [] }) {
               className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand sm:w-40"
             />
           </div>
-          <div>
+          <div className="w-full sm:w-auto">
             <label
               htmlFor="staff-order-end-date"
               className="mb-1 block text-xs font-medium text-muted"
@@ -180,7 +180,7 @@ export default function StaffOrdersPage({ orders = [] }) {
           <button
             type="button"
             onClick={clearFilters}
-            className="h-10 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
+            className="h-10 w-full whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background sm:w-auto"
           >
             Clear filters
           </button>
@@ -219,12 +219,12 @@ export default function StaffOrdersPage({ orders = [] }) {
                   <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
                   <td className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
                   <td className="px-5 py-4">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}>
                       {order.paymentStatus}
                     </span>
                   </td>
                   <td className="px-5 py-4">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}>
                       {order.orderStatus}
                     </span>
                   </td>

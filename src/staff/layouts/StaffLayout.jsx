@@ -55,20 +55,32 @@ export default function StaffLayout({
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <div className="min-h-screen w-full lg:flex lg:h-screen lg:overflow-hidden">
-      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-5 py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
-        <a
-          href="/staff/dashboard"
-          aria-label="LaundryFlow staff dashboard"
-          onClick={closeMobileMenu}
-          className="flex items-center lg:px-2"
-        >
-          <img
-            src={theme === 'dark' ? whiteLogo : logo}
-            alt="LaundryFlow"
-            className="h-auto w-44"
-          />
-        </a>
+    <div className="min-h-screen w-full overflow-x-hidden lg:flex lg:h-screen lg:overflow-hidden">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-4 py-4 sm:px-5 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+        <div className="flex items-center justify-between gap-3">
+          <a
+            href="/staff/dashboard"
+            aria-label="LaundryFlow staff dashboard"
+            onClick={closeMobileMenu}
+            className="flex items-center lg:px-2"
+          >
+            <img
+              src={theme === 'dark' ? whiteLogo : logo}
+              alt="LaundryFlow"
+              className="h-auto w-40 sm:w-44"
+            />
+          </a>
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? 'Close staff navigation' : 'Open staff navigation'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="staff-navigation-menu"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-heading transition-colors hover:bg-background lg:hidden"
+          >
+            <FontAwesomeIcon icon={mobileMenuOpen ? faXmark : faBars} aria-hidden="true" />
+          </button>
+        </div>
 
         <div
           id="staff-navigation-menu"
@@ -79,27 +91,27 @@ export default function StaffLayout({
               Workspace
             </p>
             <ul className="flex flex-col gap-1">
-              {navigationItems.map(({ label, href, page: itemPage, icon }) => (
-                <li key={itemPage}>
-                  <a
-                    href={href}
-                    onClick={closeMobileMenu}
-                    aria-current={
-                      page === itemPage || (itemPage === 'staff-orders' && page === 'staff-order-details')
-                        ? 'page'
-                        : undefined
-                    }
-                    className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                      page === itemPage
-                        ? 'bg-accent-light text-brand'
-                        : 'text-muted hover:bg-background hover:text-heading'
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
-                    {label}
-                  </a>
-                </li>
-              ))}
+              {navigationItems.map(({ label, href, page: itemPage, icon }) => {
+                const isCurrent = page === itemPage
+                  || (itemPage === 'staff-orders' && page === 'staff-order-details');
+                return (
+                  <li key={itemPage}>
+                    <a
+                      href={href}
+                      onClick={closeMobileMenu}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                        isCurrent
+                          ? 'bg-accent-light text-brand'
+                          : 'text-muted hover:bg-background hover:text-heading'
+                      }`}
+                    >
+                      <FontAwesomeIcon icon={icon} aria-hidden="true" className="mr-3 w-4" />
+                      {label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
@@ -125,27 +137,15 @@ export default function StaffLayout({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
-        <header className="mb-8 flex items-start justify-between gap-4">
-          <div>
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
+          <div className="min-w-0">
             <h1 className="text-2xl font-semibold">{details.title}</h1>
             <p className="mt-1 text-sm text-muted">{details.description}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden text-sm font-medium text-muted sm:inline">
-              Staff account
-            </span>
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? 'Close staff navigation' : 'Open staff navigation'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="staff-navigation-menu"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-heading transition-colors hover:bg-surface lg:hidden"
-            >
-              <FontAwesomeIcon icon={mobileMenuOpen ? faXmark : faBars} aria-hidden="true" />
-            </button>
-          </div>
+          <span className="hidden shrink-0 text-sm font-medium text-muted sm:inline">
+            Staff account
+          </span>
         </header>
         {page === 'staff-dashboard' ? (
           <StaffDashboard />

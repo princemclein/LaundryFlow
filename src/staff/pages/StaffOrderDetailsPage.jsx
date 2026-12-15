@@ -70,9 +70,9 @@ function formatPickupDate(value) {
 
 function Detail({ label, value }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-sm font-medium text-heading">
+      <dd className="mt-1 break-words text-sm font-medium text-heading">
         {value || 'Not available'}
       </dd>
     </div>
@@ -226,15 +226,15 @@ export default function StaffOrderDetailsPage({
       {pendingStatus === 'Released' && (
         <div className="mt-3 space-y-3">
           <dl className="grid gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted">Payment status</dt>
-              <dd className="mt-0.5 font-semibold text-heading">
+              <dd className="mt-0.5 break-words font-semibold text-heading">
                 {paymentSummary.paymentStatus || 'Not available'}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted">Outstanding balance</dt>
-              <dd className="mt-0.5 font-semibold text-heading">
+              <dd className="mt-0.5 break-words font-semibold text-heading">
                 {formatAmount(remainingBalance)}
               </dd>
             </div>
@@ -265,7 +265,7 @@ export default function StaffOrderDetailsPage({
           )}
         </div>
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button
           type="button"
           onClick={confirmStatusChange}
@@ -273,14 +273,14 @@ export default function StaffOrderDetailsPage({
             remainingBalance === null
             || (remainingBalance > 0 && !releaseBalanceConfirmed)
           )}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {pendingStatus === 'Released' ? 'Confirm Release' : 'Confirm change'}
         </button>
         <button
           type="button"
           onClick={cancelStatusChange}
-          className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-heading transition-colors hover:bg-background"
+          className="w-full rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-heading transition-colors hover:bg-background sm:w-auto"
         >
           Cancel
         </button>
@@ -315,14 +315,14 @@ export default function StaffOrderDetailsPage({
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-xl font-semibold">Order Details</h2>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 break-words text-sm text-muted">
                 Tracking number: {order.trackingNumber || 'Not available'}
               </p>
             </div>
             <span
-              className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${
+              className={`inline-flex shrink-0 rounded-full px-3 py-1 text-sm font-medium ${
                 statusBadgeStyles[order.orderStatus] ?? 'bg-background text-muted'
               }`}
             >
@@ -333,7 +333,7 @@ export default function StaffOrderDetailsPage({
           <div className="grid gap-5 xl:grid-cols-2">
             <section
               aria-labelledby="staff-order-customer-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h3 id="staff-order-customer-heading" className="mb-5 font-semibold">
                 Customer Information
@@ -360,7 +360,7 @@ export default function StaffOrderDetailsPage({
 
             <section
               aria-labelledby="staff-order-payment-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h3 id="staff-order-payment-heading" className="font-semibold">
                 Payment Recording
@@ -454,7 +454,7 @@ export default function StaffOrderDetailsPage({
                   <p className="text-sm text-heading">
                     Record {currency.format(pendingPayment.amount)} by {pendingPayment.method}?
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <button
                       type="button"
                       onClick={confirmPaymentRecording}
@@ -464,14 +464,14 @@ export default function StaffOrderDetailsPage({
                         || !pendingPayment
                         || pendingPayment.amount > remainingBalance
                       }
-                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                       Confirm Payment
                     </button>
                     <button
                       type="button"
                       onClick={() => setPendingPayment(null)}
-                      className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-surface"
+                      className="w-full rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-surface sm:w-auto"
                     >
                       Cancel
                     </button>
@@ -482,7 +482,7 @@ export default function StaffOrderDetailsPage({
                   type="button"
                   onClick={requestPaymentConfirmation}
                   disabled={!canRecordPayment || remainingBalance === 0}
-                  className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-4 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   Record Payment
                 </button>
@@ -491,9 +491,9 @@ export default function StaffOrderDetailsPage({
 
             <section
               aria-labelledby="staff-order-services-heading"
-              className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm xl:col-span-2"
+              className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm xl:col-span-2"
             >
-              <h3 id="staff-order-services-heading" className="border-b border-border px-5 py-4 font-semibold">
+              <h3 id="staff-order-services-heading" className="border-b border-border px-4 py-4 font-semibold sm:px-5">
                 Selected Laundry Services
               </h3>
               <div className="overflow-x-auto">
@@ -544,7 +544,7 @@ export default function StaffOrderDetailsPage({
             {order.orderStatus === 'Ready for Pickup' && (
               <section
                 aria-labelledby="staff-order-release-heading"
-                className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+                className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
               >
                 <h3 id="staff-order-release-heading" className="font-semibold">
                   Release Order
@@ -582,7 +582,7 @@ export default function StaffOrderDetailsPage({
                       setReleaseBalanceConfirmed(false);
                     }}
                     disabled={remainingBalance === null || pendingStatus === 'Released'}
-                    className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-4 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
                     Release Order
                   </button>
@@ -592,7 +592,7 @@ export default function StaffOrderDetailsPage({
 
             <section
               aria-labelledby="staff-order-status-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h3 id="staff-order-status-heading" className="font-semibold">
                 Status Management
@@ -650,7 +650,7 @@ export default function StaffOrderDetailsPage({
                     }
                   }}
                   disabled={isTerminalStatus || !selectedStatus || selectedStatus === order.orderStatus}
-                  className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-10 w-full rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   Update Status
                 </button>
@@ -673,7 +673,7 @@ export default function StaffOrderDetailsPage({
 
             <section
               aria-labelledby="staff-order-history-heading"
-              className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5"
             >
               <h3 id="staff-order-history-heading" className="mb-4 font-semibold">
                 Order Status History
@@ -689,7 +689,7 @@ export default function StaffOrderDetailsPage({
                         aria-hidden="true"
                         className="mt-1 h-3 w-3 shrink-0 rounded-full border-2 border-accent bg-surface"
                       />
-                      <div className="min-w-0 border-b border-border pb-4 last:border-b-0">
+                      <div className="min-w-0 flex-1 break-words border-b border-border pb-4 last:border-b-0">
                         <p className="text-sm font-medium text-heading">
                           {entry.previousStatus
                             ? `${entry.previousStatus} to ${entry.newStatus || 'Not available'}`
