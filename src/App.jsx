@@ -40,10 +40,11 @@ const orderStatuses = [
 ];
 
 export default function App({
-  customers = mockCustomers,
+  customers,
   payments = [],
   staff = [],
 }) {
+  const adminCustomers = customers ?? mockCustomers;
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
@@ -145,6 +146,8 @@ export default function App({
           page={route.page}
           theme={theme}
           trackingNumber={route.trackingNumber}
+          customers={customers ?? []}
+          services={services}
         />
       </div>
     );
@@ -197,11 +200,11 @@ export default function App({
           onSave={saveService}
         />
       ) : route.page === 'customers' ? (
-        <CustomersPage customers={customers} />
+        <CustomersPage customers={adminCustomers} />
       ) : route.page === 'customer-details' ? (
         <CustomerDetailsPage
           customerId={route.customerId}
-          customers={customers}
+          customers={adminCustomers}
           orders={orders}
         />
       ) : route.page === 'customer-form' ? (
@@ -209,7 +212,7 @@ export default function App({
           key={`${route.mode}:${route.customerId ?? ''}`}
           mode={route.mode}
           customerId={route.customerId}
-          customers={customers}
+          customers={adminCustomers}
         />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage

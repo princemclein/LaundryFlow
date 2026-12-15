@@ -11,6 +11,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import StaffDashboard from '../pages/StaffDashboard';
 import StaffOrdersPage from '../pages/StaffOrdersPage';
+import StaffReceiveOrderPage from '../pages/StaffReceiveOrderPage';
 import logo from '../../common/assets/brand/Logo.png';
 import whiteLogo from '../../common/assets/brand/Logo_white.png';
 
@@ -35,11 +36,18 @@ const pageDetails = {
   },
   'staff-order-new': {
     title: 'Receive New Order',
-    description: 'New order intake is ready for upcoming features.',
+    description: 'Record customer, service, and initial payment details.',
   },
 };
 
-export default function StaffLayout({ page, theme, trackingNumber, orders = [] }) {
+export default function StaffLayout({
+  page,
+  theme,
+  trackingNumber,
+  orders = [],
+  customers = [],
+  services = [],
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const details = pageDetails[page] ?? pageDetails['staff-dashboard'];
   const closeMobileMenu = () => setMobileMenuOpen(false);
@@ -141,6 +149,8 @@ export default function StaffLayout({ page, theme, trackingNumber, orders = [] }
           <StaffDashboard />
         ) : page === 'staff-orders' ? (
           <StaffOrdersPage orders={orders} />
+        ) : page === 'staff-order-new' ? (
+          <StaffReceiveOrderPage customers={customers} services={services} />
         ) : page === 'staff-order-details' ? (
           <section
             aria-label="Staff order details"
