@@ -9,8 +9,24 @@ function parseAmount(value) {
   return Number(normalized);
 }
 
-function roundAmount(value) {
+export function roundAmount(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function parseStaffPaymentAmount(value) {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value <= 0) return null;
+    const rounded = roundAmount(value);
+    return rounded === value && rounded > 0 ? rounded : null;
+  }
+
+  if (typeof value !== 'string') return null;
+
+  const trimmed = value.trim();
+  if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(trimmed)) return null;
+
+  const parsed = roundAmount(Number(trimmed));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 export function getStaffPaymentSummary(order) {
@@ -45,10 +61,9 @@ export function getStaffPaymentSummary(order) {
 
 export function recordStaffPayment(order, { amount, method, paidAt }) {
   const summary = getStaffPaymentSummary(order);
-  const paymentAmount = parseAmount(amount);
+  const paymentAmount = parseStaffPaymentAmount(amount);
   if (
     paymentAmount === null
-    || paymentAmount <= 0
     || summary.totalAmount === null
     || summary.previouslyPaid === null
     || summary.remainingBalance === null
@@ -58,7 +73,7 @@ export function recordStaffPayment(order, { amount, method, paidAt }) {
   }
 
   const previouslyPaid = roundAmount(summary.previouslyPaid + paymentAmount);
-  const remainingBalance = roundAmount(summary.totalAmount - previouslyPaid);
+  const remainingBalance = roundAmount(Math.max(summary.totalAmount - previouslyPaid, 0));
 
   return {
     ...order,

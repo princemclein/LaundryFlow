@@ -3,7 +3,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import {
   getStaffPaymentSummary,
+  parseStaffPaymentAmount,
   recordStaffPayment,
+  roundAmount,
 } from '../utils/staffOrderPayment';
 import { updateStaffOrderStatus } from '../utils/updateStaffOrderStatus';
 
@@ -86,27 +88,32 @@ export default function StaffOrderDetailsPage({
   const [releaseBalanceConfirmed, setReleaseBalanceConfirmed] = useState(false);
   const paymentSummary = order ? getStaffPaymentSummary(order) : null;
   const remainingBalance = paymentSummary?.remainingBalance ?? null;
-  const previewAmount = Number(paymentAmount);
+  const parsedPaymentAmount = parseStaffPaymentAmount(paymentAmount);
+  const trimmedPaymentAmount = paymentAmount.trim();
+  const previewAmount = parsedPaymentAmount
+    ?? (trimmedPaymentAmount === '' || Number(trimmedPaymentAmount) === 0 ? 0 : null);
   const previewRemainingBalance = remainingBalance === null
     ? null
-    : Math.max(remainingBalance - (Number.isFinite(previewAmount) ? previewAmount : 0), 0);
+    : roundAmount(Math.max(remainingBalance - (parsedPaymentAmount ?? 0), 0));
   const canRecordPayment = paymentSummary?.totalAmount !== null
     && paymentSummary?.previouslyPaid !== null
     && remainingBalance !== null;
 
   const requestPaymentConfirmation = () => {
-    const amount = Number(paymentAmount);
+    const rawNumber = Number(trimmedPaymentAmount);
     setPaymentError('');
     setPaymentMessage('');
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setPaymentError('Enter a payment amount greater than zero.');
-    } else if (!canRecordPayment) {
+    if (!canRecordPayment) {
       setPaymentError('Payment totals are unavailable; payment cannot be recorded.');
-    } else if (amount > remainingBalance) {
+    } else if (trimmedPaymentAmount === '' || (Number.isFinite(rawNumber) && rawNumber <= 0)) {
+      setPaymentError('Enter a payment amount greater than zero.');
+    } else if (parsedPaymentAmount === null) {
+      setPaymentError('Enter a valid payment amount with up to two decimal places.');
+    } else if (parsedPaymentAmount > remainingBalance) {
       setPaymentError('Payment cannot exceed the remaining balance.');
     } else {
-      setPendingPayment({ amount, method: paymentMethod });
+      setPendingPayment({ amount: parsedPaymentAmount, method: paymentMethod });
     }
   };
 
@@ -244,7 +251,7 @@ export default function StaffOrderDetailsPage({
                 />
                 <Detail
                   label="New Payment"
-                  value={formatAmount(Number.isFinite(previewAmount) ? previewAmount : null)}
+                  value={formatAmount(previewAmount)}
                 />
                 <Detail
                   label="Remaining Balance"

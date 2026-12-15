@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getStaffPaymentSummary,
+  parseStaffPaymentAmount,
   recordStaffPayment,
 } from './staffOrderPayment.js';
 
@@ -52,4 +53,77 @@ test('rejects zero, unavailable, and over-balance payments', () => {
   assert.equal(recordStaffPayment(order, { amount: 0, method: 'Cash', paidAt: 'now' }), null);
   assert.equal(recordStaffPayment(order, { amount: 31, method: 'Cash', paidAt: 'now' }), null);
   assert.equal(recordStaffPayment({}, { amount: 10, method: 'Cash', paidAt: 'now' }), null);
+});
+
+test('validates positive payment amounts with up to two decimal places for strings and numbers', () => {
+  assert.equal(parseStaffPaymentAmount(25), 25);
+  assert.equal(parseStaffPaymentAmount('25'), 25);
+  assert.equal(parseStaffPaymentAmount(19.99), 19.99);
+  assert.equal(parseStaffPaymentAmount('19.99'), 19.99);
+  assert.equal(parseStaffPaymentAmount('19.5'), 19.5);
+  assert.equal(parseStaffPaymentAmount('.75'), 0.75);
+  assert.equal(parseStaffPaymentAmount(' 0.01 '), 0.01);
+  assert.equal(parseStaffPaymentAmount(0.01), 0.01);
+
+  for (const invalid of [
+    0,
+    -0,
+    '0',
+    '0.00',
+    -10,
+    '-10',
+    -0.01,
+    '-0.01',
+    '',
+    '   ',
+    'abc',
+    '1e2',
+    '+10',
+    '10.',
+    '10,50',
+    NaN,
+    Infinity,
+    null,
+    undefined,
+    0.001,
+    '0.001',
+    10.123,
+    '10.123',
+    1.005,
+    '10.990',
+  ]) {
+    assert.equal(parseStaffPaymentAmount(invalid), null);
+  }
+});
+
+test('records rounded two-decimal values consistently in payment records and order totals', () => {
+  const order = {
+    totalAmountValue: 100.3,
+    amountPaidValue: 0.1,
+    paymentRecords: [{ amount: 0.1, method: 'Cash', paidAt: 'initial' }],
+  };
+
+  const invalid = recordStaffPayment(order, {
+    amount: '10.123',
+    method: 'Cash',
+    paidAt: 'bad',
+  });
+  assert.equal(invalid, null);
+
+  const invalidNumeric = recordStaffPayment(order, {
+    amount: 0.001,
+    method: 'Cash',
+    paidAt: 'bad-number',
+  });
+  assert.equal(invalidNumeric, null);
+
+  const paid = recordStaffPayment(order, {
+    amount: '100.20',
+    method: 'GCash',
+    paidAt: 'final',
+  });
+  assert.equal(paid.paymentRecords.at(-1).amount, 100.2);
+  assert.equal(paid.amountPaidValue, 100.3);
+  assert.equal(paid.outstandingBalance, 0);
+  assert.equal(paid.paymentStatus, 'Paid');
 });
