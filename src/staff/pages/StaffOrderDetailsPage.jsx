@@ -60,6 +60,14 @@ function formatHistoryDate(value) {
   }).format(date);
 }
 
+function formatPickupDate(value) {
+  if (!value) return null;
+  if (typeof value === 'string' && !/T|\d{1,2}:\d{2}/.test(value)) {
+    return value;
+  }
+  return formatHistoryDate(value);
+}
+
 function Detail({ label, value }) {
   return (
     <div>
@@ -341,6 +349,12 @@ export default function StaffOrderDetailsPage({
                   value={order.dateReceived ?? order.receivedAt}
                 />
                 <Detail label="Tracking Number" value={order.trackingNumber} />
+                {order.orderStatus === 'Released' && (
+                  <Detail
+                    label="Actual Pickup Date"
+                    value={formatPickupDate(order.actualPickupDate)}
+                  />
+                )}
               </dl>
             </section>
 

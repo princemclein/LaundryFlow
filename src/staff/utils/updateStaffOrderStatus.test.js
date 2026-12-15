@@ -95,19 +95,24 @@ test('allows valid transitions from non-terminal statuses including to terminal 
 
   const readyOrder = {
     orderStatus: 'Ready for Pickup',
+    actualPickupDate: null,
     statusHistory: [],
   };
+  const releasedAt = '2026-12-12T11:00:00.000Z';
   const releasedOrder = updateStaffOrderStatus(
     readyOrder,
     'Released',
-    '2026-12-12T11:00:00.000Z',
+    releasedAt,
     'Staff Member',
   );
   assert.equal(releasedOrder.orderStatus, 'Released');
+  assert.equal(releasedOrder.actualPickupDate, releasedAt);
   assert.equal(releasedOrder.statusHistory.length, 1);
+  assert.equal(readyOrder.actualPickupDate, null);
 
   const onHoldOrder = {
     orderStatus: 'On Hold',
+    actualPickupDate: null,
     statusHistory: [],
   };
   const cancelledOrder = updateStaffOrderStatus(
@@ -117,5 +122,50 @@ test('allows valid transitions from non-terminal statuses including to terminal 
     'Staff Member',
   );
   assert.equal(cancelledOrder.orderStatus, 'Cancelled');
+  assert.equal(cancelledOrder.actualPickupDate, null);
   assert.equal(cancelledOrder.statusHistory.length, 1);
+});
+
+test('does not overwrite or set actualPickupDate on failed or terminal transitions', () => {
+  const alreadyReleased = {
+    orderStatus: 'Released',
+    actualPickupDate: '2026-12-11T09:00:00.000Z',
+    statusHistory: [],
+  };
+  const releasedAttempt = updateStaffOrderStatus(
+    alreadyReleased,
+    'Ready for Pickup',
+    '2026-12-12T12:00:00.000Z',
+    'Staff Member',
+  );
+  assert.equal(releasedAttempt, alreadyReleased);
+  assert.equal(releasedAttempt.actualPickupDate, '2026-12-11T09:00:00.000Z');
+
+  const alreadyCancelled = {
+    orderStatus: 'Cancelled',
+    actualPickupDate: null,
+    statusHistory: [],
+  };
+  const cancelledAttempt = updateStaffOrderStatus(
+    alreadyCancelled,
+    'Released',
+    '2026-12-12T12:00:00.000Z',
+    'Staff Member',
+  );
+  assert.equal(cancelledAttempt, alreadyCancelled);
+  assert.equal(cancelledAttempt.actualPickupDate, null);
+
+  const readyOrder = {
+    orderStatus: 'Ready for Pickup',
+    actualPickupDate: null,
+    statusHistory: [],
+  };
+  const autoTimestampRelease = updateStaffOrderStatus(
+    readyOrder,
+    'Released',
+    undefined,
+    'Staff Member',
+  );
+  assert.equal(autoTimestampRelease.orderStatus, 'Released');
+  assert.equal(Number.isNaN(Date.parse(autoTimestampRelease.actualPickupDate)), false);
 });

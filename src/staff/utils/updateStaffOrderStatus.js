@@ -14,9 +14,12 @@ export function updateStaffOrderStatus(order, newStatus, changedAt, actor) {
     return order;
   }
 
+  const actualPickupDate = changedAt ?? new Date().toISOString();
+
   return {
     ...order,
     orderStatus: newStatus,
+    ...(newStatus === 'Released' ? { actualPickupDate } : {}),
     statusHistory: [
       {
         previousStatus: order.orderStatus ?? null,
