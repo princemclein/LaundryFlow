@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import {
+  getStaffPaymentSummary,
+  recordStaffPayment,
+} from '../utils/staffOrderPayment';
 import { updateStaffOrderStatus } from '../utils/updateStaffOrderStatus';
 
 const orderStatuses = [
@@ -74,22 +78,69 @@ export default function StaffOrderDetailsPage({
   const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
   const [pendingStatus, setPendingStatus] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
-  const totalPaid = Array.isArray(order?.paymentRecords)
-    ? order.paymentRecords.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
-    : null;
-  const totalAmountValue = Number(order?.totalAmountValue);
-  const remainingBalance = order?.outstandingBalance
-    ?? (
-      Number.isFinite(totalAmountValue) && totalPaid !== null
-        ? Math.max(totalAmountValue - totalPaid, 0)
-        : null
-    );
-  const amountPaid = totalPaid === null
-    ? order?.amountPaid
-    : totalPaid;
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentMessage, setPaymentMessage] = useState('');
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [releaseBalanceConfirmed, setReleaseBalanceConfirmed] = useState(false);
+  const paymentSummary = order ? getStaffPaymentSummary(order) : null;
+  const remainingBalance = paymentSummary?.remainingBalance ?? null;
+  const previewAmount = Number(paymentAmount);
+  const previewRemainingBalance = remainingBalance === null
+    ? null
+    : Math.max(remainingBalance - (Number.isFinite(previewAmount) ? previewAmount : 0), 0);
+  const canRecordPayment = paymentSummary?.totalAmount !== null
+    && paymentSummary?.previouslyPaid !== null
+    && remainingBalance !== null;
+
+  const requestPaymentConfirmation = () => {
+    const amount = Number(paymentAmount);
+    setPaymentError('');
+    setPaymentMessage('');
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError('Enter a payment amount greater than zero.');
+    } else if (!canRecordPayment) {
+      setPaymentError('Payment totals are unavailable; payment cannot be recorded.');
+    } else if (amount > remainingBalance) {
+      setPaymentError('Payment cannot exceed the remaining balance.');
+    } else {
+      setPendingPayment({ amount, method: paymentMethod });
+    }
+  };
+
+  const confirmPaymentRecording = () => {
+    if (!order || !pendingPayment) return;
+    const updatedOrder = recordStaffPayment(order, {
+      ...pendingPayment,
+      paidAt: new Date().toISOString(),
+    });
+    if (!updatedOrder) {
+      setPaymentError('Payment could not be recorded against the current balance.');
+      setPendingPayment(null);
+      return;
+    }
+
+    onUpdateOrder((currentOrders) => currentOrders.map((current) => (
+      current === order ? updatedOrder : current
+    )));
+    setPaymentAmount('');
+    setPendingPayment(null);
+    setPaymentMessage('Payment recorded for this session only. It has not been saved.');
+  };
 
   const confirmStatusChange = () => {
     if (!order || !pendingStatus || pendingStatus === order.orderStatus) return;
+    if (
+      pendingStatus === 'Released'
+      && (
+        order.orderStatus !== 'Ready for Pickup'
+        || remainingBalance === null
+        || (remainingBalance > 0 && !releaseBalanceConfirmed)
+      )
+    ) return;
+
     const updatedOrder = updateStaffOrderStatus(
       order,
       pendingStatus,
@@ -102,6 +153,13 @@ export default function StaffOrderDetailsPage({
     setSelectedStatus(pendingStatus);
     setStatusMessage(`Status updated to ${pendingStatus}. This change is temporary.`);
     setPendingStatus('');
+    setReleaseBalanceConfirmed(false);
+  };
+
+  const cancelStatusChange = () => {
+    setPendingStatus('');
+    setSelectedStatus(order?.orderStatus ?? '');
+    setReleaseBalanceConfirmed(false);
   };
 
   return (
@@ -172,20 +230,120 @@ export default function StaffOrderDetailsPage({
               aria-labelledby="staff-order-payment-heading"
               className="rounded-xl border border-border bg-surface p-5 shadow-sm"
             >
-              <h3 id="staff-order-payment-heading" className="mb-5 font-semibold">
-                Payment Summary
+              <h3 id="staff-order-payment-heading" className="font-semibold">
+                Payment Recording
               </h3>
-              <dl className="grid gap-5 sm:grid-cols-3">
+              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Detail
                   label="Total Amount"
-                  value={formatAmount(order.totalAmount ?? order.totalAmountValue)}
+                  value={formatAmount(paymentSummary.totalAmount)}
                 />
-                <Detail label="Amount Paid" value={formatAmount(amountPaid)} />
+                <Detail
+                  label="Previously Paid"
+                  value={formatAmount(paymentSummary.previouslyPaid)}
+                />
+                <Detail
+                  label="New Payment"
+                  value={formatAmount(Number.isFinite(previewAmount) ? previewAmount : null)}
+                />
                 <Detail
                   label="Remaining Balance"
-                  value={formatAmount(remainingBalance)}
+                  value={formatAmount(previewRemainingBalance)}
                 />
               </dl>
+              <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="staff-payment-amount" className="mb-1 block text-sm font-medium text-heading">
+                    Amount Paid
+                  </label>
+                  <input
+                    id="staff-payment-amount"
+                    type="number"
+                    min="0.01"
+                    max={remainingBalance ?? undefined}
+                    step="0.01"
+                    value={paymentAmount}
+                    onChange={(event) => {
+                      setPaymentAmount(event.target.value);
+                      setPaymentError('');
+                      setPaymentMessage('');
+                      setPendingPayment(null);
+                    }}
+                    disabled={!canRecordPayment || remainingBalance === 0 || Boolean(pendingPayment)}
+                    aria-invalid={Boolean(paymentError)}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="staff-payment-method" className="mb-1 block text-sm font-medium text-heading">
+                    Payment Method
+                  </label>
+                  <select
+                    id="staff-payment-method"
+                    value={paymentMethod}
+                    onChange={(event) => {
+                      setPaymentMethod(event.target.value);
+                      setPaymentMessage('');
+                    }}
+                    disabled={!canRecordPayment || remainingBalance === 0 || Boolean(pendingPayment)}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="GCash">GCash</option>
+                  </select>
+                </div>
+              </div>
+              {!canRecordPayment ? (
+                <p className="mt-3 text-sm text-muted">
+                  Payment details are unavailable. Payment recording is disabled.
+                </p>
+              ) : remainingBalance === 0 ? (
+                <p className="mt-3 text-sm text-muted">
+                  This order is fully paid.
+                </p>
+              ) : null}
+              {paymentError && (
+                <p role="alert" className="mt-3 text-sm text-red-700">{paymentError}</p>
+              )}
+              {paymentMessage && (
+                <p role="status" className="mt-3 text-sm text-muted">{paymentMessage}</p>
+              )}
+              {pendingPayment ? (
+                <div
+                  role="group"
+                  aria-label="Confirm payment"
+                  className="mt-4 rounded-lg border border-border bg-background p-4"
+                >
+                  <p className="text-sm text-heading">
+                    Record {currency.format(pendingPayment.amount)} by {pendingPayment.method}?
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={confirmPaymentRecording}
+                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand"
+                    >
+                      Confirm Payment
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingPayment(null)}
+                      className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-surface"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={requestPaymentConfirmation}
+                  disabled={!canRecordPayment || remainingBalance === 0}
+                  className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Record Payment
+                </button>
+              )}
             </section>
 
             <section
@@ -240,6 +398,50 @@ export default function StaffOrderDetailsPage({
               </div>
             </section>
 
+            {order.orderStatus === 'Ready for Pickup' && (
+              <section
+                aria-labelledby="staff-order-release-heading"
+                className="rounded-xl border border-border bg-surface p-5 shadow-sm"
+              >
+                <h3 id="staff-order-release-heading" className="font-semibold">
+                  Release Order
+                </h3>
+                <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Detail
+                    label="Payment Status"
+                    value={paymentSummary.paymentStatus}
+                  />
+                  <Detail
+                    label="Outstanding Balance"
+                    value={formatAmount(remainingBalance)}
+                  />
+                </dl>
+                {remainingBalance === null && (
+                  <p className="mt-4 text-sm text-muted">
+                    Balance information is unavailable; this order cannot be released yet.
+                  </p>
+                )}
+                {remainingBalance > 0 && (
+                  <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    An outstanding balance remains. Confirm the balance warning before release.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedStatus('Released');
+                    setPendingStatus('Released');
+                    setStatusMessage('');
+                    setReleaseBalanceConfirmed(false);
+                  }}
+                  disabled={remainingBalance === null}
+                  className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Release Order
+                </button>
+              </section>
+            )}
+
             <section
               aria-labelledby="staff-order-status-heading"
               className="rounded-xl border border-border bg-surface p-5 shadow-sm"
@@ -262,13 +464,21 @@ export default function StaffOrderDetailsPage({
                       setSelectedStatus(event.target.value);
                       setPendingStatus('');
                       setStatusMessage('');
+                      setReleaseBalanceConfirmed(false);
                     }}
                     className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none focus:border-brand"
                   >
                     <option value="">Select a status</option>
-                    {orderStatuses.map((status) => (
-                      <option key={status} value={status}>{status}</option>
-                    ))}
+                    {orderStatuses.map((status) => {
+                      const disabled = status === 'Released'
+                        && order.orderStatus !== 'Ready for Pickup'
+                        && order.orderStatus !== 'Released';
+                      return (
+                        <option key={status} value={status} disabled={disabled}>
+                          {status}
+                        </option>
+                      );
+                    })}
                   </select>
                   <FontAwesomeIcon
                     icon={faChevronDown}
@@ -291,26 +501,76 @@ export default function StaffOrderDetailsPage({
               {pendingStatus && (
                 <div
                   role="group"
-                  aria-label="Confirm status change"
+                  aria-label={pendingStatus === 'Released' ? 'Confirm order release' : 'Confirm status change'}
                   className="mt-4 rounded-lg border border-border bg-background p-4"
                 >
                   <p className="text-sm text-heading">
-                    Change status to <strong>{pendingStatus}</strong>?
+                    {pendingStatus === 'Released' ? (
+                      <>Release this order and set its status to <strong>Released</strong>?</>
+                    ) : (
+                      <>Change status to <strong>{pendingStatus}</strong>?</>
+                    )}
                   </p>
+                  {pendingStatus === 'Released' && (
+                    <div className="mt-3 space-y-3">
+                      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="text-muted">Payment status</dt>
+                          <dd className="font-medium text-heading">
+                            {paymentSummary.paymentStatus || 'Not available'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Outstanding balance</dt>
+                          <dd className="font-medium text-heading">
+                            {formatAmount(remainingBalance)}
+                          </dd>
+                        </div>
+                      </dl>
+                      {remainingBalance === null ? (
+                        <p role="alert" className="text-sm text-red-700">
+                          Balance information is unavailable. Release cannot be confirmed.
+                        </p>
+                      ) : remainingBalance > 0 ? (
+                        <>
+                          <p role="alert" className="text-sm text-amber-800">
+                            A balance remains. Confirm that you want to release the order with this balance due.
+                          </p>
+                          <label className="flex items-start gap-2 text-sm text-heading">
+                            <input
+                              type="checkbox"
+                              checked={releaseBalanceConfirmed}
+                              onChange={(event) => setReleaseBalanceConfirmed(event.target.checked)}
+                              className="mt-1 accent-brand"
+                            />
+                            <span>I understand the outstanding balance and want to release this order.</span>
+                          </label>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted">
+                          No outstanding balance remains.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={confirmStatusChange}
+                      disabled={pendingStatus === 'Released' && (
+                        remainingBalance === null
+                        || (remainingBalance > 0 && !releaseBalanceConfirmed)
+                      )}
                       className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand"
                     >
-                      Confirm change
+                      {pendingStatus === 'Released' ? 'Confirm Release' : 'Confirm change'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPendingStatus('')}
+                      onClick={cancelStatusChange}
                       className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-surface"
                     >
-                      Keep current status
+                      Cancel
                     </button>
                   </div>
                 </div>
