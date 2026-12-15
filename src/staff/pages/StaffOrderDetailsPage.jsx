@@ -147,6 +147,7 @@ export default function StaffOrderDetailsPage({
     )));
     setPaymentAmount('');
     setPendingPayment(null);
+    setReleaseBalanceConfirmed(false);
     setPaymentMessage('Payment recorded for this session only. It has not been saved.');
   };
 
