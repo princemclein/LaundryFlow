@@ -11,6 +11,15 @@ export function routeFromLocation(pathname, hash = '') {
   }
   if (pathname === '/staff/orders') return { page: 'staff-orders' };
   if (pathname === '/staff/orders/new') return { page: 'staff-order-new' };
+  if (pathname.startsWith('/staff/orders/')) {
+    let trackingNumber = pathname.slice('/staff/orders/'.length);
+    try {
+      trackingNumber = decodeURIComponent(trackingNumber);
+    } catch {
+      trackingNumber = '';
+    }
+    return { page: 'staff-order-details', trackingNumber };
+  }
   if (pathname.startsWith('/staff/')) return { page: 'staff-dashboard' };
 
   if (

@@ -91,6 +91,14 @@ test('resolves staff workspace routes separately from admin routes', () => {
   assert.deepEqual(routeFromLocation('/staff/orders/new'), {
     page: 'staff-order-new',
   });
+  assert.deepEqual(routeFromLocation('/staff/orders/LF-2026-001'), {
+    page: 'staff-order-details',
+    trackingNumber: 'LF-2026-001',
+  });
+  assert.deepEqual(routeFromLocation('/staff/orders/LF%202026%2F001'), {
+    page: 'staff-order-details',
+    trackingNumber: 'LF 2026/001',
+  });
   assert.deepEqual(routeFromLocation('/admin/staff'), { page: 'staff' });
 });
 

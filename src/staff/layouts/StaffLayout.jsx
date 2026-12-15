@@ -10,6 +10,7 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import StaffDashboard from '../pages/StaffDashboard';
+import StaffOrdersPage from '../pages/StaffOrdersPage';
 import logo from '../../common/assets/brand/Logo.png';
 import whiteLogo from '../../common/assets/brand/Logo_white.png';
 
@@ -26,7 +27,11 @@ const pageDetails = {
   },
   'staff-orders': {
     title: 'Orders',
-    description: 'The staff orders workspace is ready for upcoming features.',
+    description: 'Search and review received orders.',
+  },
+  'staff-order-details': {
+    title: 'Order Details',
+    description: 'Order details will be available when order data is connected.',
   },
   'staff-order-new': {
     title: 'Receive New Order',
@@ -34,7 +39,7 @@ const pageDetails = {
   },
 };
 
-export default function StaffLayout({ page, theme }) {
+export default function StaffLayout({ page, theme, trackingNumber, orders = [] }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const details = pageDetails[page] ?? pageDetails['staff-dashboard'];
   const closeMobileMenu = () => setMobileMenuOpen(false);
@@ -69,7 +74,11 @@ export default function StaffLayout({ page, theme }) {
                   <a
                     href={href}
                     onClick={closeMobileMenu}
-                    aria-current={page === itemPage ? 'page' : undefined}
+                    aria-current={
+                      page === itemPage || (itemPage === 'staff-orders' && page === 'staff-order-details')
+                        ? 'page'
+                        : undefined
+                    }
                     className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                       page === itemPage
                         ? 'bg-accent-light text-brand'
@@ -130,6 +139,17 @@ export default function StaffLayout({ page, theme }) {
         </header>
         {page === 'staff-dashboard' ? (
           <StaffDashboard />
+        ) : page === 'staff-orders' ? (
+          <StaffOrdersPage orders={orders} />
+        ) : page === 'staff-order-details' ? (
+          <section
+            aria-label="Staff order details"
+            className="rounded-xl border border-border bg-surface p-5 text-sm text-muted shadow-sm"
+          >
+            {trackingNumber
+              ? `Order ${trackingNumber} details will appear here once connected.`
+              : 'Order details will appear here once connected.'}
+          </section>
         ) : (
           <section
             aria-label={`${details.title} content`}

@@ -141,7 +141,11 @@ export default function App({
   if (isStaffPage) {
     return (
       <div className="min-h-screen bg-background text-heading transition-colors">
-        <StaffLayout page={route.page} theme={theme} />
+        <StaffLayout
+          page={route.page}
+          theme={theme}
+          trackingNumber={route.trackingNumber}
+        />
       </div>
     );
   }
