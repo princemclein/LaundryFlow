@@ -12,6 +12,7 @@ import {
 import StaffDashboard from '../pages/StaffDashboard';
 import StaffOrdersPage from '../pages/StaffOrdersPage';
 import StaffReceiveOrderPage from '../pages/StaffReceiveOrderPage';
+import StaffOrderDetailsPage from '../pages/StaffOrderDetailsPage';
 import logo from '../../common/assets/brand/Logo.png';
 import whiteLogo from '../../common/assets/brand/Logo_white.png';
 
@@ -43,8 +44,9 @@ const pageDetails = {
 export default function StaffLayout({
   page,
   theme,
-  trackingNumber,
+  orderId,
   orders = [],
+  onUpdateOrder,
   customers = [],
   services = [],
 }) {
@@ -152,14 +154,12 @@ export default function StaffLayout({
         ) : page === 'staff-order-new' ? (
           <StaffReceiveOrderPage customers={customers} services={services} />
         ) : page === 'staff-order-details' ? (
-          <section
-            aria-label="Staff order details"
-            className="rounded-xl border border-border bg-surface p-5 text-sm text-muted shadow-sm"
-          >
-            {trackingNumber
-              ? `Order ${trackingNumber} details will appear here once connected.`
-              : 'Order details will appear here once connected.'}
-          </section>
+          <StaffOrderDetailsPage
+            key={orderId}
+            orderId={orderId}
+            orders={orders}
+            onUpdateOrder={onUpdateOrder}
+          />
         ) : (
           <section
             aria-label={`${details.title} content`}

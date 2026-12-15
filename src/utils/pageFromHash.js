@@ -12,13 +12,13 @@ export function routeFromLocation(pathname, hash = '') {
   if (pathname === '/staff/orders') return { page: 'staff-orders' };
   if (pathname === '/staff/orders/new') return { page: 'staff-order-new' };
   if (pathname.startsWith('/staff/orders/')) {
-    let trackingNumber = pathname.slice('/staff/orders/'.length);
+    let orderId = pathname.slice('/staff/orders/'.length);
     try {
-      trackingNumber = decodeURIComponent(trackingNumber);
+      orderId = decodeURIComponent(orderId);
     } catch {
-      trackingNumber = '';
+      orderId = '';
     }
-    return { page: 'staff-order-details', trackingNumber };
+    return { page: 'staff-order-details', orderId };
   }
   if (pathname.startsWith('/staff/')) return { page: 'staff-dashboard' };
 

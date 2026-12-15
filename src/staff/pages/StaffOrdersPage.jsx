@@ -230,7 +230,7 @@ export default function StaffOrdersPage({ orders = [] }) {
                   </td>
                   <td className="px-5 py-4">
                     <a
-                      href={`/staff/orders/${encodeURIComponent(order.trackingNumber)}`}
+                      href={`/staff/orders/${encodeURIComponent(order.id ?? order.trackingNumber)}`}
                       className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                       aria-label={`View order ${order.trackingNumber}`}
                     >

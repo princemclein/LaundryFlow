@@ -43,6 +43,7 @@ export default function App({
   customers,
   payments = [],
   staff = [],
+  staffOrders = [],
 }) {
   const adminCustomers = customers ?? mockCustomers;
   const [theme, setTheme] = useState(
@@ -55,6 +56,7 @@ export default function App({
       statusHistory: order.statusHistory ?? createInitialStatusHistory(order),
     })),
   );
+  const [staffOrderRecords, setStaffOrderRecords] = useState(staffOrders);
   const [services, setServices] = useState([]);
   const [route, setRoute] = useState(() =>
     routeFromLocation(window.location.pathname, window.location.hash),
@@ -145,7 +147,9 @@ export default function App({
         <StaffLayout
           page={route.page}
           theme={theme}
-          trackingNumber={route.trackingNumber}
+          orderId={route.orderId}
+          orders={staffOrderRecords}
+          onUpdateOrder={setStaffOrderRecords}
           customers={customers ?? []}
           services={services}
         />
