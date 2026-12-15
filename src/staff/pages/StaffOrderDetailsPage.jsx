@@ -89,17 +89,16 @@ export default function StaffOrderDetailsPage({
   const paymentSummary = order ? getStaffPaymentSummary(order) : null;
   const remainingBalance = paymentSummary?.remainingBalance ?? null;
   const parsedPaymentAmount = parseStaffPaymentAmount(paymentAmount);
-  const trimmedPaymentAmount = paymentAmount.trim();
-  const previewAmount = parsedPaymentAmount
-    ?? (trimmedPaymentAmount === '' || Number(trimmedPaymentAmount) === 0 ? 0 : null);
+  const previewAmount = parsedPaymentAmount ?? 0;
   const previewRemainingBalance = remainingBalance === null
     ? null
-    : roundAmount(Math.max(remainingBalance - (parsedPaymentAmount ?? 0), 0));
+    : roundAmount(Math.max(remainingBalance - previewAmount, 0));
   const canRecordPayment = paymentSummary?.totalAmount !== null
     && paymentSummary?.previouslyPaid !== null
     && remainingBalance !== null;
 
   const requestPaymentConfirmation = () => {
+    const trimmedPaymentAmount = paymentAmount.trim();
     const rawNumber = Number(trimmedPaymentAmount);
     setPaymentError('');
     setPaymentMessage('');
