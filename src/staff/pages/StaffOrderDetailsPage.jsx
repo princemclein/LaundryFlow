@@ -7,7 +7,10 @@ import {
   recordStaffPayment,
   roundAmount,
 } from '../utils/staffOrderPayment';
-import { updateStaffOrderStatus } from '../utils/updateStaffOrderStatus';
+import {
+  isTerminalOrderStatus,
+  updateStaffOrderStatus,
+} from '../utils/updateStaffOrderStatus';
 
 const orderStatuses = [
   'Received',
@@ -94,6 +97,7 @@ export default function StaffOrderDetailsPage({
     ? null
     : roundAmount(Math.max(remainingBalance - previewAmount, 0));
   const isOrderCancelled = order?.orderStatus === 'Cancelled';
+  const isTerminalStatus = isTerminalOrderStatus(order?.orderStatus);
   const hasPaymentTotals = paymentSummary?.totalAmount !== null
     && paymentSummary?.previouslyPaid !== null
     && remainingBalance !== null;
@@ -147,7 +151,7 @@ export default function StaffOrderDetailsPage({
   };
 
   const confirmStatusChange = () => {
-    if (!order || !pendingStatus || pendingStatus === order.orderStatus) return;
+    if (!order || !pendingStatus || pendingStatus === order.orderStatus || isTerminalStatus) return;
     if (
       pendingStatus === 'Released'
       && (
@@ -163,6 +167,8 @@ export default function StaffOrderDetailsPage({
       new Date().toISOString(),
       'Staff Member',
     );
+    if (updatedOrder === order) return;
+
     onUpdateOrder((currentOrders) => currentOrders.map((current) => (
       current === order ? updatedOrder : current
     )));
@@ -497,13 +503,16 @@ export default function StaffOrderDetailsPage({
                       setStatusMessage('');
                       setReleaseBalanceConfirmed(false);
                     }}
-                    className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none focus:border-brand"
+                    disabled={isTerminalStatus}
+                    className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none focus:border-brand disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <option value="">Select a status</option>
                     {orderStatuses.map((status) => {
-                      const disabled = status === 'Released'
+                      const disabled = isTerminalStatus || (
+                        status === 'Released'
                         && order.orderStatus !== 'Ready for Pickup'
-                        && order.orderStatus !== 'Released';
+                        && order.orderStatus !== 'Released'
+                      );
                       return (
                         <option key={status} value={status} disabled={disabled}>
                           {status}
@@ -520,15 +529,21 @@ export default function StaffOrderDetailsPage({
                 <button
                   type="button"
                   onClick={() => {
+                    if (isTerminalStatus) return;
                     setPendingStatus(selectedStatus);
                     setStatusMessage('');
                   }}
-                  disabled={!selectedStatus || selectedStatus === order.orderStatus}
+                  disabled={isTerminalStatus || !selectedStatus || selectedStatus === order.orderStatus}
                   className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Update Status
                 </button>
               </div>
+              {isTerminalStatus && (
+                <p className="mt-3 text-sm text-muted">
+                  Orders with status {order.orderStatus} cannot be changed to another status.
+                </p>
+              )}
               {pendingStatus && (
                 <div
                   role="group"
