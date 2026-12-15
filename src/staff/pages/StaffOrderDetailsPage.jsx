@@ -346,7 +346,13 @@ export default function StaffOrderDetailsPage({
                     <button
                       type="button"
                       onClick={confirmPaymentRecording}
-                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand"
+                      disabled={
+                        !canRecordPayment
+                        || remainingBalance === 0
+                        || !pendingPayment
+                        || pendingPayment.amount > remainingBalance
+                      }
+                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Confirm Payment
                     </button>
@@ -586,7 +592,7 @@ export default function StaffOrderDetailsPage({
                         remainingBalance === null
                         || (remainingBalance > 0 && !releaseBalanceConfirmed)
                       )}
-                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand"
+                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {pendingStatus === 'Released' ? 'Confirm Release' : 'Confirm change'}
                     </button>
