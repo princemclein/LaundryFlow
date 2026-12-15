@@ -82,6 +82,7 @@ export default function StaffOrderDetailsPage({
   );
   const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
   const [pendingStatus, setPendingStatus] = useState('');
+  const [releaseSource, setReleaseSource] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
@@ -181,14 +182,103 @@ export default function StaffOrderDetailsPage({
       setPaymentMessage('');
     }
     setPendingStatus('');
+    setReleaseSource('');
     setReleaseBalanceConfirmed(false);
   };
 
   const cancelStatusChange = () => {
     setPendingStatus('');
+    setReleaseSource('');
     setSelectedStatus(order?.orderStatus ?? '');
     setReleaseBalanceConfirmed(false);
   };
+
+  const statusConfirmationPanel = order && pendingStatus ? (
+    <div
+      role="group"
+      aria-label={pendingStatus === 'Released' ? 'Confirm order release' : 'Confirm status change'}
+      className={
+        pendingStatus === 'Released'
+          ? 'mt-4 rounded-lg border-2 border-brand bg-accent-light/40 p-4'
+          : 'mt-4 rounded-lg border border-border bg-background p-4'
+      }
+    >
+      {pendingStatus === 'Released' && (
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+          Confirm Order Release
+        </p>
+      )}
+      <p className={`${pendingStatus === 'Released' ? 'mt-1 font-medium' : ''} text-sm text-heading`}>
+        {pendingStatus === 'Released' ? (
+          <>Release this order and set its status to <strong>Released</strong>?</>
+        ) : (
+          <>Change status to <strong>{pendingStatus}</strong>?</>
+        )}
+      </p>
+      {pendingStatus === 'Released' && (
+        <div className="mt-3 space-y-3">
+          <dl className="grid gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Payment status</dt>
+              <dd className="mt-0.5 font-semibold text-heading">
+                {paymentSummary.paymentStatus || 'Not available'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Outstanding balance</dt>
+              <dd className="mt-0.5 font-semibold text-heading">
+                {formatAmount(remainingBalance)}
+              </dd>
+            </div>
+          </dl>
+          {remainingBalance === null ? (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
+              Balance information is unavailable. Release cannot be confirmed.
+            </p>
+          ) : remainingBalance > 0 ? (
+            <div className="space-y-3">
+              <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
+                A balance remains. Confirm that you want to release the order with this balance due.
+              </p>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-amber-300 bg-surface p-3 text-sm font-medium text-heading">
+                <input
+                  type="checkbox"
+                  checked={releaseBalanceConfirmed}
+                  onChange={(event) => setReleaseBalanceConfirmed(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                />
+                <span>I understand the outstanding balance and want to release this order.</span>
+              </label>
+            </div>
+          ) : (
+            <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">
+              No outstanding balance remains.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={confirmStatusChange}
+          disabled={pendingStatus === 'Released' && (
+            remainingBalance === null
+            || (remainingBalance > 0 && !releaseBalanceConfirmed)
+          )}
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pendingStatus === 'Released' ? 'Confirm Release' : 'Confirm change'}
+        </button>
+        <button
+          type="button"
+          onClick={cancelStatusChange}
+          className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-heading transition-colors hover:bg-background"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="space-y-5">
@@ -464,19 +554,24 @@ export default function StaffOrderDetailsPage({
                     An outstanding balance remains. Confirm the balance warning before release.
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStatus('Released');
-                    setPendingStatus('Released');
-                    setStatusMessage('');
-                    setReleaseBalanceConfirmed(false);
-                  }}
-                  disabled={remainingBalance === null}
-                  className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Release Order
-                </button>
+                {pendingStatus === 'Released' && releaseSource === 'release' ? (
+                  statusConfirmationPanel
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedStatus('Released');
+                      setPendingStatus('Released');
+                      setReleaseSource('release');
+                      setStatusMessage('');
+                      setReleaseBalanceConfirmed(false);
+                    }}
+                    disabled={remainingBalance === null || pendingStatus === 'Released'}
+                    className="mt-4 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Release Order
+                  </button>
+                )}
               </section>
             )}
 
@@ -501,6 +596,7 @@ export default function StaffOrderDetailsPage({
                     onChange={(event) => {
                       setSelectedStatus(event.target.value);
                       setPendingStatus('');
+                      setReleaseSource('');
                       setStatusMessage('');
                       setReleaseBalanceConfirmed(false);
                     }}
@@ -532,7 +628,11 @@ export default function StaffOrderDetailsPage({
                   onClick={() => {
                     if (isTerminalStatus) return;
                     setPendingStatus(selectedStatus);
+                    setReleaseSource(selectedStatus === 'Released' ? 'status' : '');
                     setStatusMessage('');
+                    if (selectedStatus === 'Released') {
+                      setReleaseBalanceConfirmed(false);
+                    }
                   }}
                   disabled={isTerminalStatus || !selectedStatus || selectedStatus === order.orderStatus}
                   className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -545,83 +645,7 @@ export default function StaffOrderDetailsPage({
                   Orders with status {order.orderStatus} cannot be changed to another status.
                 </p>
               )}
-              {pendingStatus && (
-                <div
-                  role="group"
-                  aria-label={pendingStatus === 'Released' ? 'Confirm order release' : 'Confirm status change'}
-                  className="mt-4 rounded-lg border border-border bg-background p-4"
-                >
-                  <p className="text-sm text-heading">
-                    {pendingStatus === 'Released' ? (
-                      <>Release this order and set its status to <strong>Released</strong>?</>
-                    ) : (
-                      <>Change status to <strong>{pendingStatus}</strong>?</>
-                    )}
-                  </p>
-                  {pendingStatus === 'Released' && (
-                    <div className="mt-3 space-y-3">
-                      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-muted">Payment status</dt>
-                          <dd className="font-medium text-heading">
-                            {paymentSummary.paymentStatus || 'Not available'}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted">Outstanding balance</dt>
-                          <dd className="font-medium text-heading">
-                            {formatAmount(remainingBalance)}
-                          </dd>
-                        </div>
-                      </dl>
-                      {remainingBalance === null ? (
-                        <p role="alert" className="text-sm text-red-700">
-                          Balance information is unavailable. Release cannot be confirmed.
-                        </p>
-                      ) : remainingBalance > 0 ? (
-                        <>
-                          <p role="alert" className="text-sm text-amber-800">
-                            A balance remains. Confirm that you want to release the order with this balance due.
-                          </p>
-                          <label className="flex items-start gap-2 text-sm text-heading">
-                            <input
-                              type="checkbox"
-                              checked={releaseBalanceConfirmed}
-                              onChange={(event) => setReleaseBalanceConfirmed(event.target.checked)}
-                              className="mt-1 accent-brand"
-                            />
-                            <span>I understand the outstanding balance and want to release this order.</span>
-                          </label>
-                        </>
-                      ) : (
-                        <p className="text-sm text-muted">
-                          No outstanding balance remains.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={confirmStatusChange}
-                      disabled={pendingStatus === 'Released' && (
-                        remainingBalance === null
-                        || (remainingBalance > 0 && !releaseBalanceConfirmed)
-                      )}
-                      className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {pendingStatus === 'Released' ? 'Confirm Release' : 'Confirm change'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelStatusChange}
-                      className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-heading hover:bg-surface"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
+              {pendingStatus && (pendingStatus !== 'Released' || releaseSource !== 'release') && statusConfirmationPanel}
               {statusMessage && (
                 <p role="status" className="mt-3 text-sm text-muted">
                   {statusMessage}
