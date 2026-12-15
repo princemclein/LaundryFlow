@@ -151,7 +151,7 @@ export default function StaffOrderDetailsPage({
       return;
     }
 
-    onUpdateOrder((currentOrders) => currentOrders.map((current) => (
+    onUpdateOrder?.((currentOrders) => currentOrders.map((current) => (
       current === order ? updatedOrder : current
     )));
     setPaymentAmount('');
@@ -179,7 +179,7 @@ export default function StaffOrderDetailsPage({
     );
     if (updatedOrder === order) return;
 
-    onUpdateOrder((currentOrders) => currentOrders.map((current) => (
+    onUpdateOrder?.((currentOrders) => currentOrders.map((current) => (
       current === order ? updatedOrder : current
     )));
     setSelectedStatus(pendingStatus);
@@ -415,6 +415,7 @@ export default function StaffOrderDetailsPage({
                     value={paymentMethod}
                     onChange={(event) => {
                       setPaymentMethod(event.target.value);
+                      setPaymentError('');
                       setPaymentMessage('');
                     }}
                     disabled={!canRecordPayment || remainingBalance === 0 || Boolean(pendingPayment)}

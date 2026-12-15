@@ -1,3 +1,8 @@
+const currency = new Intl.NumberFormat('en-PH', {
+  style: 'currency',
+  currency: 'PHP',
+});
+
 function parseAmount(value) {
   if (typeof value === 'number') {
     return Number.isFinite(value) && value >= 0 ? value : null;
@@ -30,11 +35,28 @@ export function parseStaffPaymentAmount(value) {
 }
 
 export function getStaffPaymentSummary(order) {
-  const totalAmount = parseAmount(order.totalAmountValue ?? order.totalAmount);
-  let previouslyPaid = parseAmount(order.amountPaidValue ?? order.amountPaid);
+  if (!order || typeof order !== 'object') {
+    return {
+      totalAmount: null,
+      previouslyPaid: null,
+      remainingBalance: null,
+      paymentStatus: null,
+    };
+  }
 
-  if (order.amountPaidValue == null && order.amountPaid == null && Array.isArray(order.paymentRecords)) {
-    const amounts = order.paymentRecords.map((payment) => parseAmount(payment.amount));
+  const totalAmount = parseAmount(order.totalAmountValue ?? order.totalAmount);
+  const hasAmountPaidValue = order.amountPaidValue != null && order.amountPaidValue !== '';
+  const hasAmountPaid = typeof order.amountPaid === 'string'
+    ? order.amountPaid.trim() !== ''
+    : order.amountPaid != null;
+  let previouslyPaid = hasAmountPaidValue
+    ? parseAmount(order.amountPaidValue)
+    : hasAmountPaid
+      ? parseAmount(order.amountPaid)
+      : null;
+
+  if (!hasAmountPaidValue && !hasAmountPaid && Array.isArray(order.paymentRecords)) {
+    const amounts = order.paymentRecords.map((payment) => parseAmount(payment?.amount));
     previouslyPaid = amounts.some((amount) => amount === null)
       ? null
       : roundAmount(amounts.reduce((sum, amount) => sum + amount, 0));
@@ -81,6 +103,7 @@ export function recordStaffPayment(order, { amount, method, paidAt }) {
 
   return {
     ...order,
+    amountPaid: currency.format(previouslyPaid),
     amountPaidValue: previouslyPaid,
     outstandingBalance: remainingBalance,
     paymentStatus: remainingBalance === 0 ? 'Paid' : 'Partially Paid',

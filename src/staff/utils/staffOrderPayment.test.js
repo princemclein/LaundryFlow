@@ -33,6 +33,7 @@ test('records partial and full payments without mutating the order', () => {
     paidAt: 'partial',
   });
   assert.equal(partial.amountPaidValue, 60);
+  assert.equal(partial.amountPaid, '₱60.00');
   assert.equal(partial.outstandingBalance, 40);
   assert.equal(partial.paymentStatus, 'Partially Paid');
   assert.equal(partial.paymentRecords.length, 2);
@@ -44,6 +45,7 @@ test('records partial and full payments without mutating the order', () => {
     paidAt: 'full',
   });
   assert.equal(paid.amountPaidValue, 100);
+  assert.equal(paid.amountPaid, '₱100.00');
   assert.equal(paid.outstandingBalance, 0);
   assert.equal(paid.paymentStatus, 'Paid');
 });
@@ -157,7 +159,50 @@ test('rejects payments for cancelled orders while allowing released orders with 
     paidAt: 'settled',
   });
   assert.equal(updated.amountPaidValue, 540);
+  assert.equal(updated.amountPaid, '₱540.00');
   assert.equal(updated.outstandingBalance, 0);
   assert.equal(updated.paymentStatus, 'Paid');
   assert.equal(updated.paymentRecords.length, 2);
+});
+
+test('handles null/undefined orders and empty amountPaid fallback safely in getStaffPaymentSummary', () => {
+  assert.deepEqual(getStaffPaymentSummary(null), {
+    totalAmount: null,
+    previouslyPaid: null,
+    remainingBalance: null,
+    paymentStatus: null,
+  });
+  assert.deepEqual(getStaffPaymentSummary(undefined), {
+    totalAmount: null,
+    previouslyPaid: null,
+    remainingBalance: null,
+    paymentStatus: null,
+  });
+
+  assert.deepEqual(
+    getStaffPaymentSummary({
+      totalAmount: 'P1,000.00',
+      amountPaid: '',
+      paymentRecords: [{ amount: 250 }],
+    }),
+    {
+      totalAmount: 1000,
+      previouslyPaid: 250,
+      remainingBalance: 750,
+      paymentStatus: 'Partially Paid',
+    },
+  );
+
+  assert.deepEqual(
+    getStaffPaymentSummary({
+      totalAmount: 'P1,000.00',
+      amountPaid: '   ',
+    }),
+    {
+      totalAmount: 1000,
+      previouslyPaid: null,
+      remainingBalance: null,
+      paymentStatus: null,
+    },
+  );
 });
