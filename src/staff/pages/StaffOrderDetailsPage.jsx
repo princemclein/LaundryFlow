@@ -234,7 +234,7 @@ export default function StaffOrderDetailsPage({
             </div>
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted">Outstanding balance</dt>
-              <dd className="mt-0.5 break-words font-semibold text-heading">
+              <dd className="mt-0.5 wrap-break-word font-semibold text-heading">
                 {formatAmount(remainingBalance)}
               </dd>
             </div>
