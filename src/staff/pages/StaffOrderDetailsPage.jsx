@@ -317,7 +317,7 @@ export default function StaffOrderDetailsPage({
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-xl font-semibold">Order Details</h2>
-              <p className="mt-1 break-words text-sm text-muted">
+              <p className="mt-1 wrap-break-word text-sm text-muted">
                 Tracking number: {order.trackingNumber || 'Not available'}
               </p>
             </div>
