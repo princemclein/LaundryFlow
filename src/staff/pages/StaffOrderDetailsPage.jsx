@@ -72,7 +72,7 @@ function Detail({ label, value }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-heading">
+      <dd className="mt-1 wrap-break-word text-sm font-medium text-heading">
         {value || 'Not available'}
       </dd>
     </div>
