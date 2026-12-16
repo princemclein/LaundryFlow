@@ -228,7 +228,7 @@ export default function StaffOrderDetailsPage({
           <dl className="grid gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-2">
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted">Payment status</dt>
-              <dd className="mt-0.5 break-words font-semibold text-heading">
+              <dd className="mt-0.5 wrap-break-word font-semibold text-heading">
                 {paymentSummary.paymentStatus || 'Not available'}
               </dd>
             </div>
