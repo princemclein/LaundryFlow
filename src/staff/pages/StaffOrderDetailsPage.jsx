@@ -689,7 +689,7 @@ export default function StaffOrderDetailsPage({
                         aria-hidden="true"
                         className="mt-1 h-3 w-3 shrink-0 rounded-full border-2 border-accent bg-surface"
                       />
-                      <div className="min-w-0 flex-1 break-words border-b border-border pb-4 last:border-b-0">
+                      <div className="min-w-0 flex-1 wrap-break-word border-b border-border pb-4 last:border-b-0">
                         <p className="text-sm font-medium text-heading">
                           {entry.previousStatus
                             ? `${entry.previousStatus} to ${entry.newStatus || 'Not available'}`
