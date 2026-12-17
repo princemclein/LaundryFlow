@@ -38,7 +38,7 @@ function OrderProgress({ orderStatus }) {
             {index < orderStages.length - 1 && (
               <span
                 aria-hidden="true"
-                className={`absolute bottom-0 left-[15px] top-8 w-0.5 sm:bottom-auto sm:left-1/2 sm:top-[15px] sm:h-0.5 sm:w-full sm:-translate-y-1/2 sm:translate-x-3 ${
+                className={`absolute bottom-0 left-3.75 top-8 w-0.5 sm:bottom-auto sm:left-1/2 sm:top-3.75 sm:h-0.5 sm:w-full sm:-translate-y-1/2 sm:translate-x-3 ${
                   index < currentStage || orderStatus === 'Released'
                     ? 'bg-accent'
                     : 'bg-border'
