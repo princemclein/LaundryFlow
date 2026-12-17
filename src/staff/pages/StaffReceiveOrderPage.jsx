@@ -357,7 +357,7 @@ export default function StaffReceiveOrderPage({
                   {items.map(({ service, quantity }) => (
                     <li key={service.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
                       <div className="min-w-0">
-                        <p className="break-words font-medium text-heading">{service.name}</p>
+                        <p className="wrap-break-word font-medium text-heading">{service.name}</p>
                         <p className="mt-1 text-xs text-muted">
                           {currency.format(Number(service.price))} / {service.pricingUnit}
                         </p>
