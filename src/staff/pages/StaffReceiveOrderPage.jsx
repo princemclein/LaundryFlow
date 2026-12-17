@@ -151,7 +151,7 @@ export default function StaffReceiveOrderPage({
             </div>
             <div className="flex flex-wrap justify-between gap-2 sm:gap-4">
               <dt className="text-muted">Contact number</dt>
-              <dd className="min-w-0 break-words text-right font-medium text-heading">{customerPhone}</dd>
+              <dd className="min-w-0 wrap-break-word text-right font-medium text-heading">{customerPhone}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Services</dt>
