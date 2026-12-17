@@ -419,7 +419,7 @@ export default function StaffReceiveOrderPage({
                 <ul className="mt-4 space-y-3">
                   {items.map(({ service, quantity }) => (
                     <li key={service.id} className="flex justify-between gap-3 text-sm">
-                      <span className="min-w-0 break-words text-muted">
+                      <span className="min-w-0 wrap-break-word text-muted">
                         {service.name}
                         <span className="block text-xs">
                           {quantity || 0} {service.pricingUnit} × {currency.format(Number(service.price))}
