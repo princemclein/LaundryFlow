@@ -26,6 +26,12 @@ app.post("/api/orders", (req, res) => {
     });
   }
 
+  if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0) {
+    return res.status(400).json({
+      message: "Quantity must be a valid positive number.",
+    });
+  }
+
   res.status(201).json({
     message: "Order received successfully",
     order: {
