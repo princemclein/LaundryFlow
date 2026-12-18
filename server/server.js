@@ -12,19 +12,29 @@ app.get("/", (req, res) => {
 
 app.get("/api/health", (req, res) => {
   res.json({
-    app: 'LaundryFlow',
+    app: "LaundryFlow",
     status: "ONLINE",
   });
 });
 
-app.post('/api/orders', (req, res) => {
-    const order = req.body;
-    
-    res.status(201).json({
-        message: 'Order received successfully',
-        order: order
-    })
-})
+app.post("/api/orders", (req, res) => {
+  const { customerName, service, quantity } = req.body;
+
+  if (!customerName || !service || !quantity) {
+    return res.status(400).json({
+      message: "Please provide customer name, service, and quantity.",
+    });
+  }
+
+  res.status(201).json({
+    message: "Order received successfully",
+    order: {
+      customerName,
+      service,
+      quantity,
+    },
+  });
+});
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
