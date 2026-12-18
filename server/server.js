@@ -1,15 +1,23 @@
+// Import Express framework
 const express = require("express");
+
+// Create an Express Application
 const app = express();
+
+// Define the port number for the server to listen on
 const port = 5000;
 
+// Middleware to parse incoming JSON requests
 app.use(express.json());
 
+// Define a route for the root URL that responds with a JSON message
 app.get("/", (req, res) => {
   res.json({
     message: "LaundryFlow is running!",
   });
 });
 
+// Define a health check route that responds with the application status
 app.get("/api/health", (req, res) => {
   res.json({
     app: "LaundryFlow",
@@ -17,15 +25,17 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Define a route to handle POST requests for creating orders
 app.post("/api/orders", (req, res) => {
   const { customerName, service, quantity } = req.body;
 
+  // Validate the incoming request data
   if (!customerName || !service || !quantity) {
     return res.status(400).json({
       message: "Please provide customer name, service, and quantity.",
     });
   }
-
+  // Validate that customerName and service are non-empty strings
   if (
     typeof customerName !== "string" ||
     !customerName.trim() ||
@@ -37,6 +47,7 @@ app.post("/api/orders", (req, res) => {
     });
   }
 
+  // Validate that quantity is a valid positive number
   if (
     typeof quantity !== "number" ||
     !Number.isFinite(quantity) ||
@@ -46,7 +57,7 @@ app.post("/api/orders", (req, res) => {
       message: "Quantity must be a valid positive number.",
     });
   }
-
+  // Return a 201 Created response when the order data passes validation
   res.status(201).json({
     message: "Order received successfully",
     order: {
@@ -57,6 +68,7 @@ app.post("/api/orders", (req, res) => {
   });
 });
 
+// Start the backend server and listen for incoming requests
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
