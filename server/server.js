@@ -26,7 +26,22 @@ app.post("/api/orders", (req, res) => {
     });
   }
 
-  if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0) {
+  if (
+    typeof customerName !== "string" ||
+    !customerName.trim() ||
+    typeof service !== "string" ||
+    !service.trim()
+  ) {
+    return res.status(400).json({
+      message: "Customer name and service must be valid strings.",
+    });
+  }
+
+  if (
+    typeof quantity !== "number" ||
+    !Number.isFinite(quantity) ||
+    quantity <= 0
+  ) {
     return res.status(400).json({
       message: "Quantity must be a valid positive number.",
     });
