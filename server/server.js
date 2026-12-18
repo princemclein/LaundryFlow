@@ -17,6 +17,15 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.post('/api/orders', (req, res) => {
+    const order = req.body;
+    
+    res.status(201).json({
+        message: 'Order received successfully',
+        order: order
+    })
+})
+
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
