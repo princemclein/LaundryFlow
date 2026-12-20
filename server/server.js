@@ -89,6 +89,7 @@ app.get("/api/orders", (req, res) => {
       dateReceived: "Dec 12, 2026",
       totalAmount: "₱1,250.00",
       orderStatus: "Ready for Pickup",
+      paymentStatus: "Paid",
     },
   ];
   // Return the mock orders data as a JSON response

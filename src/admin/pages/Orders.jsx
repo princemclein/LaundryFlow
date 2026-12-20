@@ -314,9 +314,9 @@ export default function OrdersPage() {
                     </td>
                     <td className="px-5 py-4">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[calculatePaymentSummary(order).paymentStatus]}`}
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}
                       >
-                        {calculatePaymentSummary(order).paymentStatus}
+                        {order.paymentStatus}
                       </span>
                     </td>
                     <td className="px-5 py-4">
