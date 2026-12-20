@@ -13,6 +13,11 @@ const port = 5000;
 // Middleware to parse incoming JSON requests
 app.use(express.json());
 
+// Import the CORS middleware to handle cross-origin requests
+app.use(cors({
+  origin: "http://localhost:5173",
+}));
+
 // Define a route for the root URL that responds with a JSON message
 app.get("/", (req, res) => {
   res.json({
