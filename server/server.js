@@ -14,9 +14,11 @@ const port = 5000;
 app.use(express.json());
 
 // Import the CORS middleware to handle cross-origin requests
-app.use(cors({
-  origin: "http://localhost:5173",
-}));
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  }),
+);
 
 // Define a route for the root URL that responds with a JSON message
 app.get("/", (req, res) => {
@@ -79,9 +81,18 @@ app.post("/api/orders", (req, res) => {
 
 // Define a route to handle GET requests for retrieving orders
 app.get("/api/orders", (req, res) => {
-  res.json({
-    orders: [],
-  });
+  // Mock data for orders
+  const orders = [
+    {
+      trackingNumber: "LF-2026-001",
+      customer: "Maria Santos",
+      dateReceived: "Dec 12, 2026",
+      totalAmount: "₱1,250.00",
+      orderStatus: "Ready for Pickup",
+    },
+  ];
+  // Return the mock orders data as a JSON response
+  res.json({ orders });
 });
 
 // Start the backend server and listen for incoming requests
