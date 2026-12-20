@@ -4,6 +4,9 @@ const express = require("express");
 // Create an Express Application
 const app = express();
 
+// Use the CORS middleware
+app.use(cors());
+
 // Define the port number for the server to listen on
 const port = 5000;
 
