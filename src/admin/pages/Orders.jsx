@@ -5,7 +5,6 @@ import {
   faMagnifyingGlass,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { calculatePaymentSummary } from "../../data/mockOrders";
 import { filterOrders } from "../../utils/filterOrders";
 import { getPageItems } from "../../utils/pagination";
 import Pagination from "../../common/components/Pagination";

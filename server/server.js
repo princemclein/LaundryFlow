@@ -65,6 +65,7 @@ app.post("/api/orders", (req, res) => {
       message: "Quantity must be a valid positive number.",
     });
   }
+
   // Return a 201 Created response when the order data passes validation
   res.status(201).json({
     message: "Order received successfully",
@@ -76,6 +77,7 @@ app.post("/api/orders", (req, res) => {
   });
 });
 
+// Define a route to handle GET requests for retrieving orders
 app.get("/api/orders", (req, res) => {
   res.json({
     orders: [],
