@@ -1,51 +1,65 @@
-import { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useEffect, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronDown,
   faMagnifyingGlass,
   faXmark,
-} from '@fortawesome/free-solid-svg-icons';
-import { calculatePaymentSummary } from '../../data/mockOrders';
-import { filterOrders } from '../../utils/filterOrders';
-import { getPageItems } from '../../utils/pagination';
-import Pagination from '../../common/components/Pagination';
+} from "@fortawesome/free-solid-svg-icons";
+import { calculatePaymentSummary } from "../../data/mockOrders";
+import { filterOrders } from "../../utils/filterOrders";
+import { getPageItems } from "../../utils/pagination";
+import Pagination from "../../common/components/Pagination";
 
 const paymentBadgeStyles = {
-  Paid: 'bg-accent-light text-brand',
-  'Partially Paid': 'bg-amber-50 text-amber-700',
-  Unpaid: 'bg-red-50 text-red-700',
+  Paid: "bg-accent-light text-brand",
+  "Partially Paid": "bg-amber-50 text-amber-700",
+  Unpaid: "bg-red-50 text-red-700",
 };
 
 const orderBadgeStyles = {
-  Received: 'bg-slate-100 text-slate-700',
-  Washing: 'bg-blue-50 text-blue-700',
-  Drying: 'bg-sky-50 text-sky-700',
-  'Folding and Packaging': 'bg-violet-50 text-violet-700',
-  'Ready for Pickup': 'bg-accent-light text-brand',
-  Released: 'bg-emerald-50 text-emerald-700',
-  'On Hold': 'bg-amber-50 text-amber-700',
-  Cancelled: 'bg-red-50 text-red-700',
+  Received: "bg-slate-100 text-slate-700",
+  Washing: "bg-blue-50 text-blue-700",
+  Drying: "bg-sky-50 text-sky-700",
+  "Folding and Packaging": "bg-violet-50 text-violet-700",
+  "Ready for Pickup": "bg-accent-light text-brand",
+  Released: "bg-emerald-50 text-emerald-700",
+  "On Hold": "bg-amber-50 text-amber-700",
+  Cancelled: "bg-red-50 text-red-700",
 };
 
 const orderStatuses = [
-  'All Statuses',
-  'Received',
-  'Washing',
-  'Drying',
-  'Folding and Packaging',
-  'Ready for Pickup',
-  'Released',
-  'On Hold',
-  'Cancelled',
+  "All Statuses",
+  "Received",
+  "Washing",
+  "Drying",
+  "Folding and Packaging",
+  "Ready for Pickup",
+  "Released",
+  "On Hold",
+  "Cancelled",
 ];
 
-export default function OrdersPage({ orders }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Statuses');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+export default function OrdersPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All Statuses");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [orders, setOrders] = useState([]);
+
+  useEffect(() => {
+    async function fetchOrders() {
+      const response = await fetch("http://localhost:5000/api/orders");
+
+      const data = await response.json();
+
+      setOrders(data.orders);
+    }
+
+    fetchOrders();
+  }, []);
+
   const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
   const filteredOrders = filterOrders(
     orders,
@@ -60,10 +74,10 @@ export default function OrdersPage({ orders }) {
   const openOrderDetails = (trackingNumber) => {
     window.history.pushState(
       {},
-      '',
+      "",
       `/admin/orders/${encodeURIComponent(trackingNumber)}`,
     );
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
   return (
@@ -105,19 +119,26 @@ export default function OrdersPage({ orders }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setSearchQuery('');
+                    setSearchQuery("");
                     setPage(1);
                   }}
                   aria-label="Clear order search"
                   className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
                 >
-                  <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
+                  <FontAwesomeIcon
+                    icon={faXmark}
+                    aria-hidden="true"
+                    className="w-3"
+                  />
                 </button>
               )}
             </div>
           </div>
           <div className="w-full sm:w-auto">
-            <label htmlFor="order-status" className="mb-1 block text-xs font-medium text-muted">
+            <label
+              htmlFor="order-status"
+              className="mb-1 block text-xs font-medium text-muted"
+            >
               Order status
             </label>
             <div className="relative">
@@ -145,7 +166,10 @@ export default function OrdersPage({ orders }) {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div>
-              <label htmlFor="start-date" className="mb-1 block text-xs font-medium text-muted">
+              <label
+                htmlFor="start-date"
+                className="mb-1 block text-xs font-medium text-muted"
+              >
                 Start Date
               </label>
               <input
@@ -161,7 +185,10 @@ export default function OrdersPage({ orders }) {
               />
             </div>
             <div>
-              <label htmlFor="end-date" className="mb-1 block text-xs font-medium text-muted">
+              <label
+                htmlFor="end-date"
+                className="mb-1 block text-xs font-medium text-muted"
+              >
                 End Date
               </label>
               <input
@@ -180,8 +207,8 @@ export default function OrdersPage({ orders }) {
               <button
                 type="button"
                 onClick={() => {
-                  setStartDate('');
-                  setEndDate('');
+                  setStartDate("");
+                  setEndDate("");
                   setPage(1);
                 }}
                 className="h-10 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
@@ -192,7 +219,10 @@ export default function OrdersPage({ orders }) {
           </div>
         </div>
         {invalidDateRange && (
-          <p role="alert" className="border-b border-border px-4 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="border-b border-border px-4 py-2 text-sm text-red-700"
+          >
             End date cannot be earlier than start date.
           </p>
         )}
@@ -200,36 +230,66 @@ export default function OrdersPage({ orders }) {
           <table className="w-full min-w-230 text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th scope="col" className="px-5 py-3 font-medium">Tracking Number</th>
-                <th scope="col" className="px-5 py-3 font-medium">Customer</th>
-                <th scope="col" className="px-5 py-3 font-medium">Date Received</th>
-                <th scope="col" className="px-5 py-3 font-medium">Total Amount</th>
-                <th scope="col" className="px-5 py-3 font-medium">Payment Status</th>
-                <th scope="col" className="px-5 py-3 font-medium">Order Status</th>
-                <th scope="col" className="px-5 py-3 font-medium">Actions</th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Tracking Number
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Customer
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Date Received
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Total Amount
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Payment Status
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Order Status
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-sm text-muted">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-12 text-center text-sm text-muted"
+                  >
                     No orders match the active filters.
                   </td>
                 </tr>
               ) : (
                 visibleOrders.map((order) => (
-                  <tr key={order.trackingNumber} className="border-t border-border">
-                    <td className="px-5 py-4 font-medium text-heading">{order.trackingNumber}</td>
+                  <tr
+                    key={order.trackingNumber}
+                    className="border-t border-border"
+                  >
+                    <td className="px-5 py-4 font-medium text-heading">
+                      {order.trackingNumber}
+                    </td>
                     <td className="px-5 py-4 text-heading">{order.customer}</td>
-                    <td className="px-5 py-4 text-muted">{order.dateReceived}</td>
-                    <td className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
+                    <td className="px-5 py-4 text-muted">
+                      {order.dateReceived}
+                    </td>
+                    <td className="px-5 py-4 font-medium text-heading">
+                      {order.totalAmount}
+                    </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[calculatePaymentSummary(order).paymentStatus]}`}>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[calculatePaymentSummary(order).paymentStatus]}`}
+                      >
                         {calculatePaymentSummary(order).paymentStatus}
                       </span>
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}
+                      >
                         {order.orderStatus}
                       </span>
                     </td>
