@@ -267,22 +267,32 @@ export default function OrdersPage() {
               </tr>
             </thead>
             <tbody>
-              // Render different states: loading, error, no matching orders, or the list of visible orders
+              {/* Render different states: loading, error, no matching orders, or the list of visible orders */}
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-4 text-center text-sm text-muted">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-4 text-center text-sm text-muted"
+                  >
                     Loading orders...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={7} role="alert" className="px-5 py-12 text-center text-red-700">
+                  <td
+                    colSpan={7}
+                    role="alert"
+                    className="px-5 py-12 text-center text-red-700"
+                  >
                     {error}
-                  </td>  
+                  </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-sm text-muted">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-12 text-center text-sm text-muted"
+                  >
                     No orders match the active filters.
                   </td>
                 </tr>
