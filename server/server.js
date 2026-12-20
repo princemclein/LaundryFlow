@@ -68,6 +68,12 @@ app.post("/api/orders", (req, res) => {
   });
 });
 
+app.get("/api/orders", (req, res) => {
+  res.json({
+    orders: [],
+  });
+});
+
 // Start the backend server and listen for incoming requests
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
