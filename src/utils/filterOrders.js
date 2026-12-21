@@ -12,8 +12,8 @@ export function filterOrders(
 
   return orders.filter((order) => {
     const matchesSearch = !query
-      || order.trackingNumber.toLowerCase().includes(query)
-      || order.customer.toLowerCase().includes(query);
+      || (order.trackingNumber ?? "").toLowerCase().includes(query)
+      || (order.customer ?? "").toLowerCase().includes(query);
     const matchesStatus = statusFilter === 'All Statuses'
       || order.orderStatus === statusFilter;
     const matchesStartDate = !startDate || order.receivedAt >= startDate;

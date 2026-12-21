@@ -87,9 +87,10 @@ app.get("/api/orders", (req, res) => {
       trackingNumber: "LF-2026-001",
       customer: "Maria Santos",
       dateReceived: "Dec 12, 2026",
+      receivedAt: "2026-12-12",
       totalAmount: "₱1,250.00",
-      orderStatus: "Ready for Pickup",
       paymentStatus: "Paid",
+      orderStatus: "Ready for Pickup",
     },
   ];
   // Return the mock orders data as a JSON response
