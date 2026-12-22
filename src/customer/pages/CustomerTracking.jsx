@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
@@ -20,11 +21,13 @@ function formatPeso(amount) {
 }
 
 function OrderProgress({ orderStatus }) {
+  // Determine the current position in the order lifecycle.
   const currentStage = orderStages.indexOf(orderStatus);
 
   return (
     <ol aria-label="Order progress" className="grid gap-0 sm:grid-cols-6">
       {orderStages.map((stage, index) => {
+        // Mark previous stages and released orders as completed.
         const isComplete = index < currentStage || orderStatus === 'Released';
         const isCurrent = stage === orderStatus;
         const isReached = isComplete || isCurrent;
@@ -96,6 +99,8 @@ function TrackingForm({ value, onChange, onSubmit }) {
 export default function CustomerTrackingPage({ trackingNumber, orders }) {
   const [inputValue, setInputValue] = useState(trackingNumber ?? '');
   const order = orders.find((item) => item.trackingNumber === trackingNumber);
+
+  // Calculate payment details only when a matching order exists.
   const paymentSummary = order ? calculatePaymentSummary(order) : null;
 
   const handleSubmit = (event) => {
@@ -103,6 +108,7 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
     const submittedTrackingNumber = inputValue.trim();
     if (!submittedTrackingNumber) return;
 
+    // Update the tracking URL so the router can display the submitted order.
     window.history.pushState(
       {},
       '',
@@ -134,6 +140,7 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
         />
       </section>
 
+      {/* Display the appropriate state: empty, not found, or order details. */}
       {!trackingNumber ? (
         <p className="mt-6 text-center text-sm text-muted">
           Your tracking number is printed on your laundry receipt.
