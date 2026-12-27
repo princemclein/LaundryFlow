@@ -1,3 +1,7 @@
+-- Fresh install on PostgreSQL 15+ / Supabase. See database/README.md for upgrades.
+BEGIN;
+SET LOCAL search_path = public;
+
 CREATE TYPE "order_status" AS ENUM (
   'received',
   'washing',
@@ -115,3 +119,141 @@ ALTER TABLE "order_status_history" ADD FOREIGN KEY ("order_id") REFERENCES "orde
 ALTER TABLE "order_status_history" ADD FOREIGN KEY ("staff_id") REFERENCES "staff" ("staff_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "order_status_history" ADD FOREIGN KEY ("admin_id") REFERENCES "admins" ("admin_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+-- MVP upgrade: start here only for a database with the original eight tables.
+CREATE TABLE public.business_settings (
+  id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  shop_name text NOT NULL CHECK (btrim(shop_name) <> ''),
+  contact_number text,
+  business_email text,
+  business_address text,
+  operating_hours jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(operating_hours) = 'object'),
+  pickup_instructions text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.staff ADD COLUMN email varchar(255) CHECK (btrim(email) <> '');
+CREATE UNIQUE INDEX staff_email_unique ON public.staff (lower(btrim(email)));
+
+-- A QR code uses the same tracking number as manual lookup.
+ALTER TABLE public.orders
+  ALTER COLUMN tracking_number SET DEFAULT
+    ('LF-' || upper(left(replace(gen_random_uuid()::text, '-', ''), 16))),
+  ALTER COLUMN total_amount SET DEFAULT 0,
+  ADD CONSTRAINT tracking_number_present CHECK (btrim(tracking_number) <> ''),
+  ADD CONSTRAINT valid_order_total CHECK (total_amount >= 0 AND total_amount <> 'NaN');
+
+ALTER TABLE public.services
+  ADD CONSTRAINT valid_service_price CHECK (price > 0 AND price <> 'NaN');
+ALTER TABLE public.payments
+  ADD CONSTRAINT valid_payment CHECK (amount_paid > 0 AND amount_paid <> 'NaN');
+ALTER TABLE public.order_items
+  ADD CONSTRAINT valid_quantity CHECK (quantity > 0 AND quantity <> 'NaN'),
+  ADD CONSTRAINT valid_unit_price CHECK (unit_price > 0 AND unit_price <> 'NaN'),
+  ADD CONSTRAINT valid_subtotal CHECK (subtotal >= 0 AND subtotal <> 'NaN');
+
+-- Snapshot the service price when selected. Editing quantity retains the original rate.
+CREATE FUNCTION public.price_order_item() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF TG_OP = 'INSERT' OR NEW.service_id IS DISTINCT FROM OLD.service_id THEN
+    SELECT price INTO STRICT NEW.unit_price
+    FROM public.services WHERE service_id = NEW.service_id;
+  END IF;
+  NEW.subtotal := round(NEW.quantity * NEW.unit_price, 2);
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER price_order_item
+BEFORE INSERT OR UPDATE ON public.order_items
+FOR EACH ROW EXECUTE FUNCTION public.price_order_item();
+
+-- Apply only the change to the stored total so concurrent additions are cumulative.
+CREATE FUNCTION public.update_order_total() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.order_id = NEW.order_id THEN
+    UPDATE public.orders SET total_amount = total_amount + NEW.subtotal - OLD.subtotal
+    WHERE order_id = NEW.order_id;
+  ELSE
+    IF TG_OP <> 'INSERT' THEN
+      UPDATE public.orders SET total_amount = total_amount - OLD.subtotal
+      WHERE order_id = OLD.order_id;
+    END IF;
+    IF TG_OP <> 'DELETE' THEN
+      UPDATE public.orders SET total_amount = total_amount + NEW.subtotal
+      WHERE order_id = NEW.order_id;
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER update_order_total
+AFTER INSERT OR UPDATE OR DELETE ON public.order_items
+FOR EACH ROW EXECUTE FUNCTION public.update_order_total();
+
+CREATE FUNCTION public.set_laundryflow_updated_at() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER stamp_staff BEFORE UPDATE ON public.staff
+FOR EACH ROW EXECUTE FUNCTION public.set_laundryflow_updated_at();
+CREATE TRIGGER stamp_customers BEFORE UPDATE ON public.customers
+FOR EACH ROW EXECUTE FUNCTION public.set_laundryflow_updated_at();
+CREATE TRIGGER stamp_services BEFORE UPDATE ON public.services
+FOR EACH ROW EXECUTE FUNCTION public.set_laundryflow_updated_at();
+CREATE TRIGGER stamp_orders BEFORE UPDATE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_laundryflow_updated_at();
+CREATE TRIGGER stamp_settings BEFORE UPDATE ON public.business_settings
+FOR EACH ROW EXECUTE FUNCTION public.set_laundryflow_updated_at();
+
+CREATE INDEX orders_customer_received_idx ON public.orders (customer_id, received_at DESC);
+CREATE INDEX orders_status_idx ON public.orders (status);
+CREATE INDEX order_items_order_idx ON public.order_items (order_id);
+CREATE INDEX payments_order_idx ON public.payments (order_id);
+CREATE INDEX payments_paid_at_idx ON public.payments (paid_at);
+CREATE INDEX status_history_order_idx ON public.order_status_history (order_id, changed_at DESC);
+
+CREATE VIEW public.order_payment_summary WITH (security_invoker = true) AS
+SELECT o.order_id, o.total_amount,
+       coalesce(sum(p.amount_paid), 0) AS total_paid,
+       greatest(o.total_amount - coalesce(sum(p.amount_paid), 0), 0) AS outstanding_balance,
+       CASE
+         WHEN count(p.payment_id) = 0 THEN 'unpaid'
+         WHEN sum(p.amount_paid) >= o.total_amount THEN 'paid'
+         ELSE 'partially_paid'
+       END AS payment_status
+FROM public.orders o
+LEFT JOIN public.payments p ON p.order_id = o.order_id
+GROUP BY o.order_id;
+
+-- Only the trusted backend should query shop records, including for public tracking.
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_status_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.business_settings ENABLE ROW LEVEL SECURITY;
+
+-- Supabase projects can have different default grants for newly created tables.
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON public.admins, public.staff,
+      public.customers, public.services, public.orders, public.order_items,
+      public.payments, public.order_status_history, public.business_settings TO service_role;
+    GRANT SELECT ON public.order_payment_summary TO service_role;
+  END IF;
+END;
+$$;
+
+COMMIT;
