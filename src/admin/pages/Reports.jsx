@@ -33,7 +33,7 @@ export default function ReportsPage() {
         aria-label="Report date range"
         className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
       >
-        <div>
+        <div className="w-full sm:w-auto">
           <label htmlFor="report-date-range" className="mb-1 block text-xs font-medium text-muted">
             Date range
           </label>
@@ -41,7 +41,7 @@ export default function ReportsPage() {
             id="report-date-range"
             value={dateRange}
             onChange={(event) => setDateRange(event.target.value)}
-            className="h-10 w-52 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
+            className="h-11 min-w-0 sm:h-10 w-full sm:w-52 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
           >
             {dateRanges.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
@@ -50,7 +50,7 @@ export default function ReportsPage() {
         </div>
         {dateRange === 'custom' && (
           <>
-            <div>
+            <div className="w-full sm:w-auto">
               <label htmlFor="report-start-date" className="mb-1 block text-xs font-medium text-muted">
                 Start date
               </label>
@@ -60,10 +60,10 @@ export default function ReportsPage() {
                 value={startDate}
                 max={endDate || undefined}
                 onChange={(event) => setStartDate(event.target.value)}
-                className="h-10 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
+                className="h-11 min-w-0 sm:h-10 w-full sm:w-auto rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
               />
             </div>
-            <div>
+            <div className="w-full sm:w-auto">
               <label htmlFor="report-end-date" className="mb-1 block text-xs font-medium text-muted">
                 End date
               </label>
@@ -73,7 +73,7 @@ export default function ReportsPage() {
                 value={endDate}
                 min={startDate || undefined}
                 onChange={(event) => setEndDate(event.target.value)}
-                className="h-10 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
+                className="h-11 min-w-0 sm:h-10 w-full sm:w-auto rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
               />
             </div>
           </>
@@ -140,8 +140,8 @@ export default function ReportsPage() {
               Sales and order counts by service.
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-120 text-left text-sm">
+          <div className="@container">
+            <table className="w-full wrap-anywhere @max-[30rem]:record-cards text-left text-sm">
               <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">Service</th>
@@ -170,8 +170,8 @@ export default function ReportsPage() {
               Recent recorded transactions for the selected period.
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-120 text-left text-sm">
+          <div className="@container">
+            <table className="w-full wrap-anywhere @max-[30rem]:record-cards text-left text-sm">
               <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">Payment Reference</th>

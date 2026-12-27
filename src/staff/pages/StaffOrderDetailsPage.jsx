@@ -496,8 +496,8 @@ export default function StaffOrderDetailsPage({
               <h3 id="staff-order-services-heading" className="border-b border-border px-4 py-4 font-semibold sm:px-5">
                 Selected Laundry Services
               </h3>
-              <div className="overflow-x-auto">
-                  <table className="w-full min-w-160 text-left text-sm">
+              <div className="@container">
+                  <table className="w-full wrap-anywhere @max-[40rem]:record-cards text-left text-sm">
                   <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                     <tr>
                       <th scope="col" className="px-5 py-3 font-medium">Service</th>
@@ -516,16 +516,16 @@ export default function StaffOrderDetailsPage({
                         <td className="px-5 py-4 font-medium text-heading">
                           {service.name || 'Not available'}
                         </td>
-                        <td className="px-5 py-4 text-muted">
+                        <td data-label="Pricing unit" className="px-5 py-4 text-muted">
                           {service.pricingUnit || 'Not available'}
                         </td>
-                        <td className="px-5 py-4 text-muted">
+                        <td data-label="Quantity" className="px-5 py-4 text-muted">
                           {service.quantity ?? 'Not available'}
                         </td>
-                        <td className="px-5 py-4 text-heading">
+                        <td data-label="Unit price" className="px-5 py-4 text-heading">
                           {formatAmount(service.unitPrice ?? service.price)}
                         </td>
-                        <td className="px-5 py-4 font-medium text-heading">
+                        <td data-label="Subtotal" className="px-5 py-4 font-medium text-heading">
                           {formatAmount(service.subtotal)}
                         </td>
                       </tr>

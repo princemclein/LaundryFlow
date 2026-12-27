@@ -106,7 +106,7 @@ export default function OrdersPage() {
         aria-label="Orders content"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <div className="flex flex-wrap gap-3 border-b border-border p-4 lg:items-end">
+        <div className="flex flex-wrap items-end gap-3 border-b border-border p-4">
           <div className="w-full sm:max-w-md">
             <label htmlFor="order-search" className="sr-only">
               Search orders
@@ -125,8 +125,8 @@ export default function OrdersPage() {
                   setSearchQuery(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search by tracking number or customer"
-                className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+                placeholder="Tracking no. or name"
+                className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-base sm:text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
               />
               {searchQuery && (
                 <button
@@ -136,7 +136,7 @@ export default function OrdersPage() {
                     setPage(1);
                   }}
                   aria-label="Clear order search"
-                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+                  className="absolute right-0 top-1/2 flex size-11 sm:size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
                 >
                   <FontAwesomeIcon
                     icon={faXmark}
@@ -162,7 +162,7 @@ export default function OrdersPage() {
                   setStatusFilter(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none sm:w-56 focus:border-brand"
+                className="h-11 min-w-0 sm:h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none sm:w-56 focus:border-brand"
               >
                 {orderStatuses.map((status) => (
                   <option key={status} value={status}>
@@ -177,7 +177,7 @@ export default function OrdersPage() {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="grid w-full gap-3 min-[400px]:grid-cols-2 sm:flex sm:w-auto sm:items-end">
             <div>
               <label
                 htmlFor="start-date"
@@ -194,7 +194,7 @@ export default function OrdersPage() {
                   setStartDate(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
+                className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
               />
             </div>
             <div>
@@ -213,7 +213,7 @@ export default function OrdersPage() {
                   setEndDate(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
+                className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none sm:w-40 focus:border-brand"
               />
             </div>
             {(startDate || endDate) && (
@@ -224,7 +224,7 @@ export default function OrdersPage() {
                   setEndDate("");
                   setPage(1);
                 }}
-                className="h-10 whitespace-nowrap rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
+                className="col-span-full h-11 w-full sm:h-10 whitespace-nowrap sm:w-auto rounded-lg border border-border px-3 text-sm font-medium text-brand transition-colors hover:bg-background"
               >
                 Clear Date Filter
               </button>
@@ -239,8 +239,8 @@ export default function OrdersPage() {
             End date cannot be earlier than start date.
           </p>
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-230 text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[57.5rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">
@@ -305,35 +305,35 @@ export default function OrdersPage() {
                     <td className="px-5 py-4 font-medium text-heading">
                       {order.trackingNumber}
                     </td>
-                    <td className="px-5 py-4 text-heading">{order.customer}</td>
-                    <td className="px-5 py-4 text-muted">
+                    <td className="record-subtitle px-5 py-4 text-heading">{order.customer}</td>
+                    <td data-label="Date received" className="px-5 py-4 text-muted">
                       {order.dateReceived}
                     </td>
-                    <td className="px-5 py-4 font-medium text-heading">
+                    <td data-label="Total amount" className="px-5 py-4 font-medium text-heading">
                       {order.totalAmount}
                     </td>
-                    <td className="px-5 py-4">
+                    <td data-label="Payment status" className="px-5 py-4">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentBadgeStyles[order.paymentStatus]}`}
                       >
                         {order.paymentStatus}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="record-badge px-5 py-4">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${orderBadgeStyles[order.orderStatus]}`}
                       >
                         {order.orderStatus}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="record-actions px-5 py-4">
                       <button
                         type="button"
                         onClick={() => openOrderDetails(order.trackingNumber)}
                         className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                         aria-label={`View order ${order.trackingNumber}`}
                       >
-                        View
+                        View Details
                       </button>
                     </td>
                   </tr>

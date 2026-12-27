@@ -30,3 +30,73 @@
 :root[data-theme='light'] {
   color-scheme: light;
 }
+
+/* Each table switches at the width its columns need, including inside split panels. */
+@utility record-cards {
+  display: block;
+
+  & thead {
+    @apply sr-only;
+  }
+
+  & tbody {
+    @apply grid gap-px bg-border;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+
+  & tbody tr {
+    @apply grid min-w-0 items-center gap-x-2 gap-y-2 border-0 bg-surface p-4;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  & tbody tr:only-child {
+    grid-column: 1 / -1;
+  }
+
+  & td {
+    @apply col-span-full min-w-0 p-0;
+  }
+
+  & td[colspan] {
+    @apply py-6;
+  }
+
+  & td:first-child:not([colspan]) {
+    @apply text-base font-semibold;
+  }
+
+  & tr:has(.record-badge) td:first-child {
+    grid-column: 1;
+  }
+
+  & .record-badge {
+    @apply col-start-2 row-start-1 text-right;
+    max-width: min(46cqi, 10rem);
+  }
+
+  & .record-badge span {
+    @apply whitespace-normal text-center;
+  }
+
+  & .record-subtitle {
+    @apply -mt-1 mb-1 text-muted;
+  }
+
+  & td[data-label] {
+    @apply flex items-baseline justify-between gap-2 text-right text-heading tabular-nums;
+  }
+
+  & td[data-label]::before {
+    @apply shrink-0 text-left font-normal text-muted;
+    content: attr(data-label) / "";
+    max-width: 46%;
+  }
+
+  & .record-actions {
+    @apply mt-2 self-end;
+  }
+
+  & .record-actions :is(a, button) {
+    @apply flex min-h-11 w-full items-center justify-center text-sm;
+  }
+}

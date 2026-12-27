@@ -55,11 +55,11 @@ export default function CustomerDetailsPage({
         Back to Customers
       </a>
 
-      <header className="mb-6 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <h1 className="text-2xl font-semibold">Customer Details</h1>
         <a
           href={`/admin/customers/${encodeURIComponent(customer.id)}/edit`}
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+          className="min-h-11 shrink-0 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Edit Customer
         </a>
@@ -90,8 +90,8 @@ export default function CustomerDetailsPage({
             Order History
           </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-230 text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[57.5rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">Tracking Number</th>
@@ -113,15 +113,15 @@ export default function CustomerDetailsPage({
                 customerOrders.map((order) => (
                   <tr key={order.trackingNumber} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{order.trackingNumber}</td>
-                    <td className="px-5 py-4 text-muted">
+                    <td data-label="Order date" className="px-5 py-4 text-muted">
                       {order.dateReceived ?? order.orderDate ?? 'Not available'}
                     </td>
-                    <td className="px-5 py-4 text-heading">
+                    <td data-label="Services" className="px-5 py-4 text-heading">
                       {order.services?.map((service) => service.name).join(', ') || 'Not available'}
                     </td>
-                    <td className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
-                    <td className="px-5 py-4 text-heading">{order.orderStatus}</td>
-                    <td className="px-5 py-4">
+                    <td data-label="Total amount" className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
+                    <td data-label="Order status" className="px-5 py-4 text-heading">{order.orderStatus}</td>
+                    <td className="record-actions px-5 py-4">
                       <a
                         href={`/admin/orders/${encodeURIComponent(order.trackingNumber)}`}
                         className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"

@@ -215,8 +215,8 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
 
         <section aria-labelledby="services-charges" className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm xl:col-span-2">
           <h2 id="services-charges" className="border-b border-border px-5 py-4 font-semibold">Services and Charges</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-190 text-left text-sm">
+          <div className="@container">
+            <table className="w-full wrap-anywhere @max-[47.5rem]:record-cards text-left text-sm">
               <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">Service</th>
@@ -230,10 +230,10 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
                 {order.services?.length ? order.services.map((service) => (
                   <tr key={`${service.name}-${service.quantity}`} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{service.name}</td>
-                    <td className="px-5 py-4 text-muted">{service.pricingUnit}</td>
-                    <td className="px-5 py-4 text-muted">{service.quantity}</td>
-                    <td className="px-5 py-4 text-heading">{service.unitPrice}</td>
-                    <td className="px-5 py-4 font-medium text-heading">{service.subtotal}</td>
+                    <td data-label="Pricing unit" className="px-5 py-4 text-muted">{service.pricingUnit}</td>
+                    <td data-label="Quantity" className="px-5 py-4 text-muted">{service.quantity}</td>
+                    <td data-label="Unit price" className="px-5 py-4 text-heading">{service.unitPrice}</td>
+                    <td data-label="Subtotal" className="px-5 py-4 font-medium text-heading">{service.subtotal}</td>
                   </tr>
                 )) : (
                   <tr>
@@ -257,8 +257,8 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
           <div className="mt-5 border-t border-border pt-5">
             <h3 className="mb-3 text-sm font-semibold">Payment Records</h3>
             {order.paymentRecords?.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-170 text-left text-sm">
+              <div className="@container">
+                <table className="w-full wrap-anywhere @max-[42.5rem]:record-cards text-left text-sm">
                   <thead className="bg-background text-xs uppercase tracking-wide text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-medium">Amount Paid</th>
@@ -271,9 +271,9 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
                     {order.paymentRecords.map((payment, index) => (
                       <tr key={`${payment.paidAt}-${payment.amount}-${index}`} className="border-t border-border">
                         <td className="px-4 py-4 font-medium text-heading">{formatPeso(payment.amount)}</td>
-                        <td className="px-4 py-4 text-muted">{payment.method || 'Not available'}</td>
-                        <td className="px-4 py-4 text-muted">{payment.reference || 'Not available'}</td>
-                        <td className="px-4 py-4 text-muted">{formatHistoryDate(payment.paidAt)}</td>
+                        <td data-label="Method" className="px-4 py-4 text-muted">{payment.method || 'Not available'}</td>
+                        <td data-label="Reference" className="px-4 py-4 text-muted">{payment.reference || 'Not available'}</td>
+                        <td data-label="Paid on" className="px-4 py-4 text-muted">{formatHistoryDate(payment.paidAt)}</td>
                       </tr>
                     ))}
                   </tbody>

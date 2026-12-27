@@ -17,8 +17,8 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
 
   return (
     <div>
-      <div className="overflow-x-auto">
-      <table className="w-full min-w-170 text-left text-sm">
+      <div className="@container">
+      <table className="w-full wrap-anywhere @max-[42.5rem]:record-cards text-left text-sm">
         <thead className="bg-background text-xs uppercase tracking-wide text-muted">
           <tr>
             <th scope="col" className="px-5 py-3 font-medium">
@@ -54,10 +54,10 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
                 <td className="px-5 py-4 font-medium">
                   {order.trackingNumber}
                 </td>
-                <td className="px-5 py-4">{order.customerName}</td>
-                <td className="px-5 py-4">{order.status}</td>
-                <td className="px-5 py-4">{order.estimatedCompletion}</td>
-                <td className="px-5 py-4">{order.balanceDue}</td>
+                <td className="record-subtitle px-5 py-4">{order.customerName}</td>
+                <td data-label="Status" className="px-5 py-4">{order.status}</td>
+                <td data-label="Est. completion" className="px-5 py-4">{order.estimatedCompletion}</td>
+                <td data-label="Balance due" className="px-5 py-4">{order.balanceDue}</td>
               </tr>
             ))
           )}
@@ -67,12 +67,12 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
       {!preview && shouldPaginateOrders(orders.length) && (
       <nav
         aria-label="Attention orders pagination"
-        className="flex items-center justify-between border-t border-border px-5 py-3"
+        className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
       >
         <p className="text-sm text-muted" aria-live="polite">
           Page {currentPage} of {pageCount}
         </p>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 max-sm:*:min-h-11 sm:flex">
           <button
             type="button"
             onClick={() => setPage(currentPage - 1)}

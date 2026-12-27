@@ -30,7 +30,7 @@ export default function ServicesPage({
 
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
           <h1 className="text-2xl font-semibold">Services &amp; Pricing</h1>
           <p className="mt-1 text-sm text-muted">
@@ -39,7 +39,7 @@ export default function ServicesPage({
         </div>
         <a
           href="/admin/services/new"
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+          className="min-h-11 shrink-0 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Create Service
         </a>
@@ -72,7 +72,7 @@ export default function ServicesPage({
                 setPage(1);
               }}
               placeholder="Search services"
-              className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+              className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-base sm:text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
             />
             {searchQuery && (
               <button
@@ -82,15 +82,15 @@ export default function ServicesPage({
                   setPage(1);
                 }}
                 aria-label="Clear service search"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+                className="absolute right-0 top-1/2 flex size-11 sm:size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
               >
                 <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
               </button>
             )}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-230 text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[57.5rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">Service Name</th>
@@ -118,10 +118,10 @@ export default function ServicesPage({
                 visibleServices.map((service) => (
                   <tr key={service.id} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{service.name}</td>
-                    <td className="px-5 py-4 text-muted">{service.description}</td>
-                    <td className="px-5 py-4 text-heading">{service.pricingUnit}</td>
-                    <td className="px-5 py-4 font-medium text-heading">{formatPrice(service.price)}</td>
-                    <td className="px-5 py-4">
+                    <td className="record-subtitle px-5 py-4 text-muted">{service.description}</td>
+                    <td data-label="Pricing unit" className="px-5 py-4 text-heading">{service.pricingUnit}</td>
+                    <td data-label="Price" className="px-5 py-4 font-medium text-heading">{formatPrice(service.price)}</td>
+                    <td className="record-badge px-5 py-4">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                         service.isAvailable
                           ? 'bg-emerald-50 text-emerald-700'
@@ -130,7 +130,7 @@ export default function ServicesPage({
                         {service.isAvailable ? 'Available' : 'Unavailable'}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="record-actions px-5 py-4">
                       <div className="flex items-center gap-2">
                         <a
                           href={`/admin/services/${encodeURIComponent(service.id)}/edit`}

@@ -44,8 +44,8 @@ export default function StaffDashboard() {
             Ready for pickup, currently on hold, or awaiting processing.
           </p>
         </header>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[42.5rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">

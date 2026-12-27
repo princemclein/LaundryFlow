@@ -19,7 +19,7 @@ export default function CustomersPage({ customers = [] }) {
 
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
-      <header className="mb-8 flex items-start justify-between gap-4">
+      <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
           <h1 className="text-2xl font-semibold">Customers</h1>
           <p className="mt-1 text-sm text-muted">
@@ -28,7 +28,7 @@ export default function CustomersPage({ customers = [] }) {
         </div>
         <a
           href="/admin/customers/new"
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+          className="min-h-11 shrink-0 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Create Customer
         </a>
@@ -56,8 +56,8 @@ export default function CustomersPage({ customers = [] }) {
                 setSearchQuery(event.target.value);
                 setPage(1);
               }}
-              placeholder="Search by customer name or phone number"
-              className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+              placeholder="Name or phone"
+              className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-base sm:text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
             />
             {searchQuery && (
               <button
@@ -67,15 +67,15 @@ export default function CustomersPage({ customers = [] }) {
                   setPage(1);
                 }}
                 aria-label="Clear customer search"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+                className="absolute right-0 top-1/2 flex size-11 sm:size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
               >
                 <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
               </button>
             )}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-230 text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[57.5rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">Customer Name</th>
@@ -103,17 +103,17 @@ export default function CustomersPage({ customers = [] }) {
                 visibleCustomers.map((customer) => (
                   <tr key={customer.id} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{customer.name}</td>
-                    <td className="px-5 py-4 text-heading">{customer.phoneNumber}</td>
-                    <td className="px-5 py-4 text-heading">{customer.totalOrders}</td>
-                    <td className="px-5 py-4 text-heading">{customer.totalSpent}</td>
-                    <td className="px-5 py-4 text-muted">{customer.dateRegistered}</td>
-                    <td className="px-5 py-4">
+                    <td className="record-subtitle px-5 py-4 text-heading">{customer.phoneNumber}</td>
+                    <td data-label="Total orders" className="px-5 py-4 text-heading">{customer.totalOrders}</td>
+                    <td data-label="Total spent" className="px-5 py-4 text-heading">{customer.totalSpent}</td>
+                    <td data-label="Registered" className="px-5 py-4 text-muted">{customer.dateRegistered}</td>
+                    <td className="record-actions px-5 py-4">
                       <a
                         href={`/admin/customers/${encodeURIComponent(customer.id)}`}
                         aria-label={`View customer details for ${customer.name}`}
                         className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                       >
-                        View
+                        View Details
                       </a>
                     </td>
                   </tr>

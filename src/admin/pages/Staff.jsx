@@ -113,7 +113,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
 
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
+      <header className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
           <h1 className="text-2xl font-semibold">Staff Management</h1>
           <p className="mt-1 text-sm text-muted">
@@ -123,7 +123,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
         <button
           type="button"
           onClick={openCreateForm}
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+          className="min-h-11 shrink-0 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Add Staff
         </button>
@@ -161,8 +161,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                   setSearchQuery(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search name or email"
-                className="h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
+                placeholder="Name or email"
+                className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-base sm:text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
               />
               {searchQuery && (
                 <button
@@ -172,14 +172,14 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                     setPage(1);
                   }}
                   aria-label="Clear staff search"
-                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
+                  className="absolute right-0 top-1/2 flex size-11 sm:size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-heading"
                 >
                   <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="w-3" />
                 </button>
               )}
             </div>
           </div>
-          <div>
+          <div className="w-full sm:w-auto">
             <label htmlFor="staff-status-filter" className="mb-1 block text-xs font-medium text-muted">
               Account status
             </label>
@@ -190,7 +190,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                 setStatusFilter(event.target.value);
                 setPage(1);
               }}
-              className="h-10 w-44 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
+              className="h-11 min-w-0 sm:h-10 w-full sm:w-44 rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
             >
               <option value="all">All statuses</option>
               <option value="active">Active</option>
@@ -199,8 +199,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-200 text-left text-sm">
+        <div className="@container">
+          <table className="w-full wrap-anywhere @max-[50rem]:record-cards text-left text-sm">
             <thead className="bg-background text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th scope="col" className="px-5 py-3 font-medium">Staff Name</th>
@@ -227,8 +227,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                 visibleStaff.map((member) => (
                   <tr key={member.id} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{member.name}</td>
-                    <td className="px-5 py-4 text-heading">{member.email}</td>
-                    <td className="px-5 py-4">
+                    <td className="record-subtitle px-5 py-4 text-heading">{member.email}</td>
+                    <td className="record-badge px-5 py-4">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                         member.status === 'Active'
                           ? 'bg-emerald-50 text-emerald-700'
@@ -237,8 +237,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                         {member.status}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-muted">{formatDateAdded(member.dateAdded)}</td>
-                    <td className="px-5 py-4">
+                    <td data-label="Date added" className="px-5 py-4 text-muted">{formatDateAdded(member.dateAdded)}</td>
+                    <td className="record-actions px-5 py-4">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
