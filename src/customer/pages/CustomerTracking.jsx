@@ -182,6 +182,20 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
               </span>
             </div>
 
+            {order.orderStatus === 'Ready for Pickup' && (
+              <section aria-labelledby="pickup-heading" className="mt-6 border-t border-border pt-5">
+                <h2 id="pickup-heading" className="font-semibold text-brand">Pickup instructions</h2>
+                <p className="mt-2 text-sm leading-6">
+                  Show your receipt or tracking number at the counter to collect your laundry.{' '}
+                  {paymentSummary.outstandingBalance > 0 ? (
+                    <>Please pay the remaining <strong>{formatPeso(paymentSummary.outstandingBalance)}</strong> at pickup.</>
+                  ) : (
+                    'No payment is due.'
+                  )}
+                </p>
+              </section>
+            )}
+
             {order.orderStatus === 'On Hold' ? (
               <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                 This order is on hold, so processing is paused.
