@@ -4,6 +4,7 @@ import whiteLogo from '../../common/assets/brand/Logo_white.png'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faBars,
+  faKey,
   faChartLine,
   faCreditCard,
   faComments,
@@ -30,6 +31,7 @@ const navigationItems = [
 ]
 
 const accountItems = [
+  { label: 'Change password', href: '/change-password', icon: faKey },
   { label: 'Customer Feedback', href: '#customer-feedback', icon: faComments },
 ]
 
