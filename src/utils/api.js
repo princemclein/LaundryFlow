@@ -5,17 +5,38 @@ let client;
 export async function getAuth() {
   if (!client) {
     const { url, key } = await api('auth/config');
-    client ??= createClient(url, key, { auth: { detectSessionInUrl: false } });
+    client ??= createClient(url, key, {
+      auth: { detectSessionInUrl: false },
+      global: {
+        fetch: (input, options) => fetch(input, {
+          ...options, signal: options?.signal ?? AbortSignal.timeout(20000),
+        }),
+      },
+    });
   }
   return client.auth;
 }
 
+let passwordAttempt = 0;
+
+export async function passwordAuth() {
+  const { url, key } = await api('auth/config');
+  return createClient(url, key, {
+    auth: {
+      storageKey: `laundryflow-password-${++passwordAttempt}`,
+      autoRefreshToken: false, persistSession: false, detectSessionInUrl: false,
+    },
+  }).auth;
+}
+
 const apiBase = import.meta.env?.VITE_API_URL || 'http://localhost:5000';
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+export async function api(path, { method = 'GET', body, signal, accessToken } = {}) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
   const isPublic = path === 'auth/config' || path === 'pickup-instructions' || path.startsWith('tracking/');
-  if (!isPublic) {
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  } else if (!isPublic) {
     const auth = await getAuth();
     const { data } = await auth.getSession();
     if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
@@ -24,7 +45,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   try {
     response = await fetch(`${apiBase}/api/${path}`, {
       method,
-      signal,
+      signal: path === 'auth/config' ? AbortSignal.timeout(15000) : signal,
       headers,
       body: JSON.stringify(body),
     });
@@ -35,8 +56,9 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   const data = await response.json();
   if (!response.ok) {
     const error = new Error(data.message || 'Request failed. Please try again.');
+    error.status = response.status;
     error.errors = data.errors;
-    if (response.status === 401 && !isPublic) {
+    if (response.status === 401 && !isPublic && !accessToken) {
       window.dispatchEvent(new CustomEvent('session-expired', { detail: error.message }));
     }
     throw error;
