@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const { checkDatabase } = require("./db");
 const orders = require("./routes/orders");
+const { trackOrder } = require("./routes/orderQueries");
 const staff = require("./routes/staff");
 const services = require("./routes/services");
 const customers = require("./routes/customers");
@@ -28,7 +29,13 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
       res.status(503).json({ database: "UNAVAILABLE" });
     }
   });
-  app.use("/api/orders", orders);
+  app.get("/api/tracking/:number", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    const order = await trackOrder(pool, req.params.number.toUpperCase());
+    if (!order) return res.status(404).json({ message: "Order not found. Check your tracking number." });
+    res.json(order);
+  });
   app.get("/api/pickup-instructions", async (req, res) => {
     if (!pool) return res.status(503).json({ message: "Database unavailable." });
     const { rows } = await pool.query(
@@ -38,7 +45,7 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
   });
 
   // Until admin sign-in exists, only allow direct local management requests.
-  app.use(["/api/staff", "/api/settings", "/api/services", "/api/customers"], (req, res, next) => {
+  app.use(["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders"], (req, res, next) => {
     const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
       && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname)
       && !req.get("x-forwarded-for") && !req.get("forwarded");
@@ -51,6 +58,7 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
     next();
   });
   app.use("/api/staff", staff);
+  app.use("/api/orders", orders);
   app.use("/api/services", services);
   app.use("/api/customers", customers);
   app.use("/api/settings", settings);
