@@ -3,7 +3,8 @@ const { validateStaffForm } = require("../../src/utils/validateStaffForm.js");
 
 const fields = `staff_id AS id, full_name AS name, coalesce(email, '') AS email,
   CASE WHEN is_active THEN 'Active' ELSE 'Deactivated' END AS status,
-  created_at AS "dateAdded"`;
+  auth_user_id IS NOT NULL AS linked, created_at AS "dateAdded",
+  EXISTS (SELECT FROM auth.users u WHERE u.id = staff.auth_user_id AND u.email_confirmed_at IS NOT NULL) AS confirmed`;
 
 router.param("id", (req, res, next, id) => {
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
@@ -31,14 +32,14 @@ async function saveStaff(req, res) {
   try {
     const result = id
       ? await req.app.locals.db.query(
-        `UPDATE public.staff SET full_name = $1, email = $2 WHERE staff_id = $3 RETURNING ${fields}`,
+        `UPDATE public.staff SET full_name = $1, email = $2 WHERE staff_id = $3 AND (auth_user_id IS NULL OR lower(email) = lower($2)) RETURNING ${fields}`,
         [...values, id],
       )
       : await req.app.locals.db.query(
         `INSERT INTO public.staff (full_name, email) VALUES ($1, $2) RETURNING ${fields}`,
         values,
       );
-    if (!result.rows.length) return res.status(404).json({ message: "Staff member not found." });
+    if (!result.rows.length) return res.status(404).json({ message: "Staff member missing or linked email cannot be changed." });
     res.status(id ? 200 : 201).json(result.rows[0]);
   } catch (error) {
     if (error.code !== "23505" || error.constraint !== "staff_email_unique") throw error;
@@ -46,6 +47,37 @@ async function saveStaff(req, res) {
     res.status(409).json({ message, errors: { email: message } });
   }
 }
+
+router.post("/:id/invite", async (req, res) => {
+  const db = req.app.locals.db;
+  // Reserve a send slot atomically, including while the provider request is in flight.
+  const { rows: [staff] } = await db.query(
+    `UPDATE public.staff SET invited_at = now()
+     WHERE staff_id = $1 AND is_active AND email IS NOT NULL
+       AND (invited_at IS NULL OR invited_at < now() - interval '1 minute')
+       AND NOT EXISTS (SELECT FROM auth.users u WHERE u.id = staff.auth_user_id AND u.email_confirmed_at IS NOT NULL)
+     RETURNING email, auth_user_id`, [req.params.id],
+  );
+  if (!staff) return res.status(409).json({ message: "Check staff status and email. Wait a minute between invites. Existing users can reset their password." });
+  let result;
+  try {
+    result = await req.app.locals.invite(staff.email);
+  } catch {
+    return res.status(502).json({ message: "Invitation delivery could not be confirmed. Try again later." });
+  }
+  if (result.status === 503) return res.status(503).json({ message: "Check the server invitation configuration." });
+  if (result.status === 429) return res.status(429).json({ message: "Too many invitations. Try again later." });
+  if (!result.id || (staff.auth_user_id && result.id !== staff.auth_user_id)) {
+    return res.status(409).json({ message: "Invitation failed. Check the address and existing Supabase accounts." });
+  }
+  const { rows: [saved] } = await db.query(
+    `UPDATE public.staff SET auth_user_id = $1 WHERE staff_id = $2 AND email = $3 AND is_active
+       AND (auth_user_id IS NULL OR auth_user_id = $1) RETURNING ${fields}`,
+    [result.id, req.params.id, staff.email],
+  );
+  if (!saved) return res.status(409).json({ message: "Staff details changed. Refresh before sending a new invitation." });
+  res.json(saved);
+});
 
 router.post("/", saveStaff);
 router.put("/:id", saveStaff);
