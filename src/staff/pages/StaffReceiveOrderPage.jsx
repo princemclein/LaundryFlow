@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import TrackingCode from '../../common/components/TrackingCode';
+import { pricingUnits } from '../../utils/validateServiceForm';
+import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { validateCustomerForm } from '../../utils/validateCustomerForm';
@@ -19,7 +21,7 @@ const currency = new Intl.NumberFormat('en-PH', {
 const fieldClassName = 'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand';
 
 function getQuantityStep(pricingUnit) {
-  if (/kg|kilo|kilogram/i.test(pricingUnit)) return '0.01';
+  if (/kg|kilo|kilogram/i.test(pricingUnit)) return '0.001';
   if (/piece|load/i.test(pricingUnit)) return '1';
   return 'any';
 }
@@ -38,7 +40,21 @@ export default function StaffReceiveOrderPage() {
   const [amountPaid, setAmountPaid] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [errors, setErrors] = useState({});
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [staff, setStaff] = useState(null);
+  const [staffId, setStaffId] = useState('');
+  const [staffError, setStaffError] = useState('');
+  const [estimatedCompletion, setEstimatedCompletion] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    api('staff?selection=true', { signal })
+      .then(setStaff)
+      .catch((err) => { if (!signal.aborted) setStaffError(err.message); });
+    return () => controller.abort();
+  }, []);
 
   const selectedCustomer = availableCustomers.find(
     (customer) => String(customer.id) === customerId,
@@ -91,9 +107,11 @@ export default function StaffReceiveOrderPage() {
     clearError('items');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving || registering) return;
     const nextErrors = {};
+    if (!staffId) nextErrors.staff = 'Choose the staff member receiving the order.';
     if (customerMode === 'existing' && !selectedCustomer) {
       nextErrors.customer = 'Select an existing customer.';
     }
@@ -117,7 +135,25 @@ export default function StaffReceiveOrderPage() {
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    setConfirmed(true);
+    setSaving(true);
+    try {
+      const saved = await api('orders', {
+        method: 'POST',
+        body: {
+          staffId, customerId, estimatedCompletion: estimatedCompletion || null,
+          amountPaid: paidAmount, paymentMethod,
+          items: items.map(({ service, quantity }) => ({
+            serviceId: service.id, quantity, price: service.price,
+            unit: Object.keys(pricingUnits).find((key) => pricingUnits[key] === service.pricingUnit),
+          })),
+        },
+      });
+      setConfirmed(saved);
+    } catch (err) {
+      setErrors({ form: err.message });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const customerName = selectedCustomer?.name;
@@ -131,11 +167,10 @@ export default function StaffReceiveOrderPage() {
           className="max-w-3xl rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6"
         >
           <h2 id="receive-order-confirmed-heading" className="text-xl font-semibold">
-            Order confirmation preview
+            Order received
           </h2>
           <p role="status" className="mt-2 text-sm text-muted">
-            This order has not been saved. Tracking details will be available when order
-            processing is connected.
+            Order saved. Share the tracking number or QR code with the customer.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-border p-4">
@@ -143,12 +178,10 @@ export default function StaffReceiveOrderPage() {
                 Tracking number
               </p>
               <p className="mt-2 text-sm font-medium text-heading">
-                Available after connection
+                {confirmed.trackingNumber}
               </p>
             </div>
-            <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted">
-              QR code will be available after connection
-            </div>
+            <TrackingCode number={confirmed.trackingNumber} />
           </div>
           <dl className="mt-5 space-y-2 border-t border-border pt-5 text-sm">
             <div className="flex flex-wrap justify-between gap-2 sm:gap-4">
@@ -166,25 +199,26 @@ export default function StaffReceiveOrderPage() {
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Amount paid</dt>
               <dd className="text-right font-medium text-heading">
-                {currency.format(paidAmount)}
+                {currency.format(confirmed.amountPaidValue)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Remaining balance</dt>
               <dd className="text-right font-medium text-heading">
-                {currency.format(remainingBalance)}
+                {currency.format(confirmed.outstandingBalance)}
               </dd>
             </div>
           </dl>
           <a
-            href="/staff/orders"
+            href={`/staff/orders/${confirmed.trackingNumber}`}
             className="mt-6 inline-block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-heading transition-colors hover:bg-background sm:w-auto"
           >
-            Back to Orders
+            View Order
           </a>
         </section>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <form onSubmit={handleSubmit} noValidate>
+          <fieldset disabled={saving} className="min-w-0 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-6">
             <section
               aria-labelledby="customer-information-heading"
@@ -388,7 +422,7 @@ export default function StaffReceiveOrderPage() {
                         <input
                           id={`quantity-${service.id}`}
                           type="number"
-                          min="0.01"
+                          min={getQuantityStep(service.pricingUnit)}
                           step={getQuantityStep(service.pricingUnit)}
                           value={quantity}
                           onChange={(event) => updateQuantity(service.id, event.target.value)}
@@ -505,12 +539,31 @@ export default function StaffReceiveOrderPage() {
                 </div>
               </div>
 
+              <div className="mt-5 space-y-3">
+                <label className="block text-sm font-medium" htmlFor="receiving-staff">Received by</label>
+                <select id="receiving-staff" value={staffId} className={fieldClassName}
+                  onChange={(event) => { setStaffId(event.target.value); clearError('staff'); }}>
+                  <option value="">{staff ? 'Choose staff member' : 'Loading staff…'}</option>
+                  {staff?.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+                {(staffError || errors.staff || staff?.length === 0) && (
+                  <p role="alert" className="text-sm text-red-700">
+                    {staffError || (staff?.length === 0 ? 'Ask an admin to activate a staff member.' : errors.staff)}
+                  </p>
+                )}
+                <label className="block text-sm font-medium" htmlFor="estimated-completion">Estimated completion (optional)</label>
+                <input type="date" id="estimated-completion" className={fieldClassName}
+                  value={estimatedCompletion} onChange={(event) => setEstimatedCompletion(event.target.value)} />
+                {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form}</p>}
+              </div>
+
               <div className="mt-6 flex flex-col gap-2 border-t border-border pt-5">
                 <button
                   type="submit"
+                  disabled={saving || registering}
                   className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-opacity hover:opacity-90"
                 >
-                  Confirm Order
+                  {saving ? 'Saving…' : 'Confirm Order'}
                 </button>
                 <a
                   href="/staff/orders"
@@ -520,10 +573,11 @@ export default function StaffReceiveOrderPage() {
                 </a>
               </div>
               <p className="mt-3 text-xs text-muted">
-                Saving a customer registers them immediately. Order confirmation only previews the order and payment.
+                Confirming saves this order and any initial payment.
               </p>
             </section>
           </aside>
+          </fieldset>
         </form>
       )}
     </div>
