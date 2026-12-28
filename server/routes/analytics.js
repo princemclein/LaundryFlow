@@ -53,6 +53,10 @@ router.get("/dashboard", async (req, res) => {
   summary.counts = statusCounts(summary.counts);
   summary.attention = (summary.attention ?? []).map((row) => ({ ...row, status: statuses[row.status] }));
   if (req.query.view !== "attention") summary.activity = await recentActivity(db, 5);
+  if (staff) {
+    const { counts, receivedToday, attention, activity } = summary;
+    return res.json({ counts, receivedToday, attention, activity });
+  }
   res.json(summary);
 });
 
