@@ -1,11 +1,5 @@
 import { useState } from 'react';
-
-const summaryLabels = [
-  'Total Sales',
-  'Total Orders',
-  'Completed Orders',
-  'Outstanding Balances',
-];
+import { manilaTime, peso, useAnalytics } from '../../utils/useAnalytics';
 
 const dateRanges = [
   { value: 'today', label: 'Today' },
@@ -18,14 +12,16 @@ export default function ReportsPage() {
   const [dateRange, setDateRange] = useState('month');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
+  const custom = dateRange === 'custom';
+  const invalidDateRange = custom && startDate && endDate && endDate < startDate;
+  const path = custom ? `reports?range=custom&start=${startDate}&end=${endDate}` : `reports?range=${dateRange}`;
 
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Reports &amp; Analytics</h1>
         <p className="mt-1 text-sm text-muted">
-          Review sales and business activity for the selected period.
+          Sales use payment dates. Order metrics use intake dates and current status. All dates use Manila time.
         </p>
       </header>
 
@@ -85,18 +81,56 @@ export default function ReportsPage() {
         )}
       </section>
 
+      {custom && (!startDate || !endDate) ? (
+        <p className="text-sm text-muted">Choose both dates to view the report.</p>
+      ) : !invalidDateRange && <ReportResults path={path} />}
+    </main>
+  );
+}
+
+function Bars({ rows, currency = false }) {
+  const peak = rows.reduce((max, [, value]) => Math.max(max, value), 0);
+  return (
+    <ul className="mt-5 max-h-80 space-y-4 overflow-y-auto pr-2 text-sm">
+      {rows.map(([label, value]) => (
+        <li key={label}>
+          <div className="mb-1.5 flex flex-wrap justify-between gap-1">
+            <span>{label}</span>
+            <strong className="font-semibold tabular-nums">{currency ? peso(value) : value}</strong>
+          </div>
+          <div aria-hidden="true" className="h-2 rounded-full bg-background">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${100 * value / peak}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ReportResults({ path }) {
+  const { data, error } = useAnalytics(path);
+  if (!data) return <p role={error ? 'alert' : 'status'}>{error || 'Loading report…'}</p>;
+  const summaries = [
+    ['Total Sales', peso(data.sales), 'Payments received'],
+    ['Total Orders', data.orders, 'All orders received'],
+    ['Completed Orders', data.completed, 'Released to customers'],
+    ['Outstanding Balances', peso(data.outstanding), 'Excludes cancelled orders'],
+  ];
+
+  return (
+    <>
       <section
         aria-label="Sales and order summary"
         className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {summaryLabels.map((label) => (
+        {summaries.map(([label, value, description]) => (
           <article
             key={label}
             className="rounded-xl border border-border bg-surface p-5 shadow-sm"
           >
             <h2 className="text-sm font-medium text-muted">{label}</h2>
-            <p className="mt-5 text-2xl font-semibold text-heading">N/A</p>
-            <p className="mt-1 text-xs text-muted">Report data not connected</p>
+            <p className="mt-5 wrap-anywhere text-2xl font-semibold text-heading">{value}</p>
+            <p className="mt-1 text-xs text-muted">{description}</p>
           </article>
         ))}
       </section>
@@ -108,13 +142,11 @@ export default function ReportsPage() {
         >
           <h2 className="text-base font-semibold">Sales Overview</h2>
           <p className="mt-1 text-sm text-muted">
-            Sales over the selected period.
+            Payments collected by day, showing days with sales.
           </p>
-          <div className="mt-5 flex min-h-56 items-center justify-center rounded-lg border border-dashed border-border bg-background px-6 text-center">
-            <p className="max-w-sm text-sm text-muted">
-              Sales chart will appear when sales data is connected.
-            </p>
-          </div>
+          {data.daily.length ? (
+            <Bars currency rows={data.daily.map(({ day, amount }) => [day, amount])} />
+          ) : <p className="py-12 text-center text-sm text-muted">No payments in this period.</p>}
         </section>
 
         <section
@@ -125,9 +157,9 @@ export default function ReportsPage() {
           <p className="mt-1 text-sm text-muted">
             Order distribution for the selected period.
           </p>
-          <p className="mt-5 flex min-h-56 items-center justify-center rounded-lg bg-background px-6 text-center text-sm text-muted">
-            Order status data will appear when order records are connected.
-          </p>
+          {data.orders ? (
+            <Bars rows={Object.entries(data.counts).filter(([, count]) => count > 0)} />
+          ) : <p className="py-12 text-center text-sm text-muted">No orders in this period.</p>}
         </section>
 
         <section
@@ -137,7 +169,7 @@ export default function ReportsPage() {
           <div className="p-5">
             <h2 className="text-base font-semibold">Service Performance</h2>
             <p className="mt-1 text-sm text-muted">
-              Sales and order counts by service.
+              Order counts and billed amounts before payments, excluding cancelled orders.
             </p>
           </div>
           <div className="@container">
@@ -146,15 +178,19 @@ export default function ReportsPage() {
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">Service</th>
                   <th scope="col" className="px-5 py-3 font-medium">Orders</th>
-                  <th scope="col" className="px-5 py-3 font-medium">Sales</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Billed</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colSpan={3} className="px-5 py-12 text-center text-sm text-muted">
-                    Service performance will appear when order data is connected.
-                  </td>
-                </tr>
+                {data.services.length ? data.services.map((service, index) => (
+                  <tr key={index} className="border-t border-border">
+                    <td className="px-5 py-4 font-medium">{service.name}</td>
+                    <td data-label="Orders" className="px-5 py-4">{service.orders}</td>
+                    <td data-label="Billed" className="px-5 py-4">{peso(service.billed)}</td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan={3} className="px-5 py-12 text-center text-muted">No services billed in this period.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -181,16 +217,24 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colSpan={4} className="px-5 py-12 text-center text-sm text-muted">
-                    No sales transactions are available.
-                  </td>
-                </tr>
+                {data.recent.length ? data.recent.map((payment) => (
+                  <tr key={payment.id} className="border-t border-border">
+                    <td className="px-5 py-4 font-medium">{payment.reference}</td>
+                    <td data-label="Tracking no." className="px-5 py-4">
+                      <a className="text-brand hover:underline"
+                        href={`/admin/orders/${encodeURIComponent(payment.trackingNumber)}`}>{payment.trackingNumber}</a>
+                    </td>
+                    <td data-label="Payment date" className="px-5 py-4">{manilaTime(payment.paidAt)}</td>
+                    <td data-label="Amount" className="px-5 py-4">{peso(payment.amount)}</td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan={4} className="px-5 py-12 text-center text-muted">No payments in this period.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
         </section>
       </div>
-    </main>
+    </>
   );
 }
