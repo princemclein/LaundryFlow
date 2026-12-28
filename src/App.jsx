@@ -42,7 +42,6 @@ const orderStatuses = [
 export default function App({
   customers,
   payments = [],
-  staff = [],
   staffOrders = [],
 }) {
   const adminCustomers = customers ?? mockCustomers;
@@ -187,7 +186,7 @@ export default function App({
       ) : route.page === 'reports' ? (
         <ReportsPage />
       ) : route.page === 'staff' ? (
-        <StaffPage staff={staff} />
+        <StaffPage />
       ) : route.page === 'settings' ? (
         <SettingsPage />
       ) : route.page === 'services' ? (

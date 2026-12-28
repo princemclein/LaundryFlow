@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import Pagination from '../../common/components/Pagination';
 import { validateStaffForm } from '../../utils/validateStaffForm';
+import { api } from '../../utils/api';
 
 const emptyValues = {
   name: '',
   email: '',
-  password: '',
-  confirmPassword: '',
 };
 
 const formatDateAdded = (dateAdded) => {
@@ -20,8 +19,11 @@ const formatDateAdded = (dateAdded) => {
   return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(date);
 };
 
-export default function StaffPage({ staff: initialStaff = [] }) {
-  const [staff, setStaff] = useState(initialStaff);
+export default function StaffPage() {
+  const [staff, setStaff] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
@@ -31,6 +33,16 @@ export default function StaffPage({ staff: initialStaff = [] }) {
   const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    api('staff', { signal })
+      .then(setStaff)
+      .catch((error) => { if (!signal.aborted) setLoadError(error.message); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   const query = searchQuery.trim().toLowerCase();
   const filteredStaff = staff.filter((member) => {
@@ -74,41 +86,60 @@ export default function StaffPage({ staff: initialStaff = [] }) {
     setNotice('');
   };
 
-  const handleSubmit = (event) => {
+  const replaceMember = (saved) => {
+    setStaff((current) => current.map((member) => member.id === saved.id ? saved : member));
+  };
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const validationErrors = validateStaffForm(values, formMode === 'edit');
+    if (saving) return;
+    const validationErrors = validateStaffForm(values);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
-    if (formMode === 'edit') {
-      setStaff((current) => current.map((member) => (
-        member.id === editingStaffId
-          ? { ...member, name: values.name.trim(), email: values.email.trim() }
-          : member
-      )));
+    setSaving(true);
+    try {
+      const editing = formMode === 'edit';
+      const saved = await api(editing ? `staff/${editingStaffId}` : 'staff', {
+        method: editing ? 'PUT' : 'POST', body: values,
+      });
+      if (editing) {
+        replaceMember(saved);
+      } else {
+        setStaff((current) => [saved, ...current]);
+        setSearchQuery('');
+        setStatusFilter('all');
+        setPage(1);
+      }
       closeForm();
-      setNotice('Staff details updated for this session only. Changes are not saved.');
-      return;
+      setNotice(editing ? 'Staff details updated.' : 'Staff member added.');
+    } catch (error) {
+      setErrors(error.errors ?? { form: error.message });
+    } finally {
+      setSaving(false);
     }
-
-    closeForm();
-    setNotice('Account creation is not connected. No account was created or password saved.');
   };
 
-  const toggleStaffStatus = (member) => {
-    const nextStatus = member.status === 'Active' ? 'Deactivated' : 'Active';
+  const toggleStaffStatus = async (member) => {
     const confirmation = member.status === 'Active'
       ? `Deactivate ${member.name}? Their existing orders and activity history will remain associated with them.`
       : `Reactivate ${member.name}?`;
 
     if (!window.confirm(confirmation)) return;
 
-    setStaff((current) => current.map((currentMember) => (
-      currentMember.id === member.id
-        ? { ...currentMember, status: nextStatus }
-        : currentMember
-    )));
-    setNotice(`Staff account ${nextStatus.toLowerCase()} for this session only. Changes are not saved.`);
+    setSaving(true);
+    setNotice('');
+    try {
+      const saved = await api(`staff/${member.id}/status`, {
+        method: 'PATCH', body: { isActive: member.status !== 'Active' },
+      });
+      replaceMember(saved);
+      setNotice(`${saved.name} is now ${saved.status.toLowerCase()}.`);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -123,15 +154,13 @@ export default function StaffPage({ staff: initialStaff = [] }) {
         <button
           type="button"
           onClick={openCreateForm}
+          disabled={loading || saving || Boolean(loadError)}
           className="min-h-11 shrink-0 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
         >
           Add Staff
         </button>
       </header>
 
-      <p className="mb-4 text-sm text-muted">
-        Changes are temporary. Account creation and password storage are not connected.
-      </p>
       {notice && (
         <p role="status" className="mb-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted">
           {notice}
@@ -211,10 +240,12 @@ export default function StaffPage({ staff: initialStaff = [] }) {
               </tr>
             </thead>
             <tbody>
-              {staff.length === 0 ? (
+              {loading || loadError || staff.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
-                    No staff records are available.
+                    {loading ? 'Loading staff…' : loadError
+                      ? <span role="alert">{loadError} Reload the page to retry.</span>
+                      : 'No staff records are available.'}
                   </td>
                 </tr>
               ) : filteredStaff.length === 0 ? (
@@ -243,6 +274,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                         <button
                           type="button"
                           onClick={() => openEditForm(member)}
+                          disabled={saving}
                           aria-label={`Edit ${member.name}`}
                           className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
                         >
@@ -251,6 +283,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                         <button
                           type="button"
                           onClick={() => toggleStaffStatus(member)}
+                          disabled={saving}
                           aria-label={`${member.status === 'Active' ? 'Deactivate' : 'Activate'} ${member.name}`}
                           className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-heading transition-colors hover:bg-background"
                         >
@@ -295,6 +328,7 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                 type="button"
                 onClick={closeForm}
                 aria-label="Close staff form"
+                disabled={saving}
                 className="rounded-lg px-2 py-1 text-muted hover:bg-background hover:text-heading"
               >
                 <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
@@ -307,6 +341,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                 </label>
                 <input
                   id="staff-name"
+                  disabled={saving}
+                  maxLength={150}
                   type="text"
                   autoComplete="name"
                   required
@@ -326,6 +362,8 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                 </label>
                 <input
                   id="staff-email"
+                  disabled={saving}
+                  maxLength={255}
                   type="email"
                   autoComplete="email"
                   required
@@ -339,62 +377,19 @@ export default function StaffPage({ staff: initialStaff = [] }) {
                   <p id="staff-email-error" role="alert" className="mt-1 text-sm text-red-700">{errors.email}</p>
                 )}
               </div>
-              {formMode === 'create' && (
-                <>
-                  <div>
-                    <label htmlFor="staff-password" className="mb-1 block text-sm font-medium text-heading">
-                      Password
-                    </label>
-                    <input
-                      id="staff-password"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      value={values.password}
-                      onChange={(event) => updateField('password', event.target.value)}
-                      aria-invalid={Boolean(errors.password)}
-                      aria-describedby={errors.password ? 'staff-password-error' : undefined}
-                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
-                    />
-                    {errors.password && (
-                      <p id="staff-password-error" role="alert" className="mt-1 text-sm text-red-700">{errors.password}</p>
-                    )}
-                  </div>
-                  <div>
-                    <label htmlFor="staff-confirm-password" className="mb-1 block text-sm font-medium text-heading">
-                      Confirm Password
-                    </label>
-                    <input
-                      id="staff-confirm-password"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      value={values.confirmPassword}
-                      onChange={(event) => updateField('confirmPassword', event.target.value)}
-                      aria-invalid={Boolean(errors.confirmPassword)}
-                      aria-describedby={
-                        errors.confirmPassword ? 'staff-confirm-password-error' : undefined
-                      }
-                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
-                    />
-                    {errors.confirmPassword && (
-                      <p id="staff-confirm-password-error" role="alert" className="mt-1 text-sm text-red-700">
-                        {errors.confirmPassword}
-                      </p>
-                    )}
-                  </div>
-                </>
-              )}
+              {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form}</p>}
               <div className="flex items-center gap-3 border-t border-border pt-4">
                 <button
                   type="submit"
+                  disabled={saving}
                   className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
                 >
-                  {formMode === 'create' ? 'Add Staff' : 'Save Changes'}
+                  {saving ? 'Saving...' : formMode === 'create' ? 'Add Staff' : 'Save Changes'}
                 </button>
                 <button
                   type="button"
                   onClick={closeForm}
+                  disabled={saving}
                   className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-heading transition-colors hover:bg-background"
                 >
                   Cancel

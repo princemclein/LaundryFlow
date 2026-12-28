@@ -1,18 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../../utils/api';
 import {
+  daysOfWeek,
   validateBusinessInfo,
   validateOperatingHours,
 } from '../../utils/validateSettings';
-
-const daysOfWeek = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
 
 const businessFields = [
   {
@@ -52,18 +44,42 @@ const createEmptyOperatingHours = () => Object.fromEntries(
   ]),
 );
 
+function businessValues(data = {}) {
+  return {
+    shopName: data.shopName ?? '',
+    contactNumber: data.contactNumber ?? '',
+    businessEmail: data.businessEmail ?? '',
+    businessAddress: data.businessAddress ?? '',
+    pickupInstructions: data.pickupInstructions ?? '',
+  };
+}
+
 export default function SettingsPage() {
-  const [businessInfo, setBusinessInfo] = useState({
-    shopName: '',
-    contactNumber: '',
-    businessEmail: '',
-    businessAddress: '',
-  });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [configured, setConfigured] = useState(false);
+  const [saving, setSaving] = useState('');
+  const [businessInfo, setBusinessInfo] = useState(businessValues);
   const [businessErrors, setBusinessErrors] = useState({});
   const [businessMessage, setBusinessMessage] = useState('');
   const [operatingHours, setOperatingHours] = useState(createEmptyOperatingHours);
   const [hoursErrors, setHoursErrors] = useState({});
   const [hoursMessage, setHoursMessage] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    api('settings', { signal })
+      .then((data) => {
+        if (!data || signal.aborted) return;
+        setBusinessInfo(businessValues(data));
+        setOperatingHours({ ...createEmptyOperatingHours(), ...data.operatingHours });
+        setConfigured(true);
+      })
+      .catch((error) => { if (!signal.aborted) setLoadError(error.message); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   const updateBusinessField = (field, value) => {
     setBusinessInfo((current) => ({ ...current, [field]: value }));
@@ -85,26 +101,41 @@ export default function SettingsPage() {
     setHoursMessage('');
   };
 
-  const handleBusinessSubmit = (event) => {
+  const handleBusinessSubmit = async (event) => {
     event.preventDefault();
     const errors = validateBusinessInfo(businessInfo);
     setBusinessErrors(errors);
-    setBusinessMessage(
-      Object.keys(errors).length === 0
-        ? 'Information is valid, but settings are not connected and were not saved.'
-        : '',
-    );
+    setBusinessMessage('');
+    if (saving || Object.keys(errors).length) return;
+    setSaving('business');
+    try {
+      const saved = await api('settings/business', { method: 'PUT', body: businessInfo });
+      setBusinessInfo(businessValues(saved));
+      setConfigured(true);
+      setBusinessMessage('Business information saved.');
+    } catch (error) {
+      setBusinessMessage(error.message);
+    } finally {
+      setSaving('');
+    }
   };
 
-  const handleHoursSubmit = (event) => {
+  const handleHoursSubmit = async (event) => {
     event.preventDefault();
     const errors = validateOperatingHours(operatingHours);
     setHoursErrors(errors);
-    setHoursMessage(
-      Object.keys(errors).length === 0
-        ? 'Operating hours are valid, but settings are not connected and were not saved.'
-        : '',
-    );
+    setHoursMessage('');
+    if (saving || !configured || Object.keys(errors).length) return;
+    setSaving('hours');
+    try {
+      const saved = await api('settings/hours', { method: 'PUT', body: operatingHours });
+      setOperatingHours(saved);
+      setHoursMessage('Operating hours saved.');
+    } catch (error) {
+      setHoursMessage(error.message);
+    } finally {
+      setSaving('');
+    }
   };
 
   return (
@@ -116,11 +147,9 @@ export default function SettingsPage() {
         </p>
       </header>
 
-      <p className="mb-6 text-sm text-muted">
-        Settings are not connected to a database and will not be saved.
-      </p>
-
-      <div className="space-y-6">
+      {loading && <p role="status">Loading settings…</p>}
+      {loadError && <p role="alert">{loadError} Reload the page to retry.</p>}
+      <div hidden={loading || Boolean(loadError)} className="space-y-6">
         <section
           aria-label="Business information"
           className="rounded-xl border border-border bg-surface p-5 shadow-sm"
@@ -148,6 +177,7 @@ export default function SettingsPage() {
                     autoComplete={field.autoComplete}
                     placeholder={field.placeholder}
                     required
+                    disabled={saving === 'business'}
                     value={businessInfo[field.name]}
                     onChange={(event) => updateBusinessField(field.name, event.target.value)}
                     aria-invalid={Boolean(businessErrors[field.name])}
@@ -170,15 +200,33 @@ export default function SettingsPage() {
                 </div>
               ))}
             </div>
+            <div>
+              <label htmlFor="pickup-instructions" className="mb-1 block text-sm font-medium">
+                Pickup instructions (optional)
+              </label>
+              <p id="pickup-help" className="mb-2 text-sm text-muted">
+                Customers see this when their order is ready. Leave it blank to use the standard receipt reminder.
+              </p>
+              <textarea
+                id="pickup-instructions"
+                rows={3}
+                aria-describedby="pickup-help"
+                value={businessInfo.pickupInstructions}
+                disabled={saving === 'business'}
+                onChange={(event) => updateBusinessField('pickupInstructions', event.target.value)}
+                className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-brand"
+              />
+            </div>
             {businessMessage && (
               <p role="status" className="text-sm text-muted">{businessMessage}</p>
             )}
             <div className="border-t border-border pt-4">
               <button
                 type="submit"
-                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+                disabled={Boolean(saving)}
+                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90 disabled:opacity-50"
               >
-                Save Business Information
+                {saving === 'business' ? 'Saving…' : 'Save Business Information'}
               </button>
             </div>
           </form>
@@ -203,6 +251,7 @@ export default function SettingsPage() {
                 <label className="flex items-center gap-3 text-sm font-medium text-heading">
                   <input
                     type="checkbox"
+                    disabled={saving === 'hours'}
                     checked={operatingHours[day].enabled}
                     onChange={(event) => updateHours(day, 'enabled', event.target.checked)}
                     className="h-4 w-4 accent-brand"
@@ -220,7 +269,7 @@ export default function SettingsPage() {
                     id={`settings-${day}-opening`}
                     type="time"
                     value={operatingHours[day].openingTime}
-                    disabled={!operatingHours[day].enabled}
+                    disabled={saving === 'hours' || !operatingHours[day].enabled}
                     onChange={(event) => updateHours(day, 'openingTime', event.target.value)}
                     aria-invalid={Boolean(hoursErrors[day]?.openingTime)}
                     aria-describedby={
@@ -251,7 +300,7 @@ export default function SettingsPage() {
                     id={`settings-${day}-closing`}
                     type="time"
                     value={operatingHours[day].closingTime}
-                    disabled={!operatingHours[day].enabled}
+                    disabled={saving === 'hours' || !operatingHours[day].enabled}
                     onChange={(event) => updateHours(day, 'closingTime', event.target.value)}
                     aria-invalid={Boolean(hoursErrors[day]?.closingTime)}
                     aria-describedby={
@@ -273,15 +322,17 @@ export default function SettingsPage() {
                 </div>
               </div>
             ))}
+            {!configured && <p className="text-sm text-muted">Save your business information first to enable saving hours.</p>}
             {hoursMessage && (
               <p role="status" className="text-sm text-muted">{hoursMessage}</p>
             )}
             <div className="border-t border-border pt-4">
               <button
                 type="submit"
-                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+                disabled={!configured || Boolean(saving)}
+                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90 disabled:opacity-50"
               >
-                Save Operating Hours
+                {saving === 'hours' ? 'Saving…' : 'Save Operating Hours'}
               </button>
             </div>
           </form>

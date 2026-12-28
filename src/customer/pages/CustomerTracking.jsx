@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../../utils/api';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { calculatePaymentSummary } from '../../data/mockOrders';
@@ -99,6 +100,19 @@ function TrackingForm({ value, onChange, onSubmit }) {
 export default function CustomerTrackingPage({ trackingNumber, orders }) {
   const [inputValue, setInputValue] = useState(trackingNumber ?? '');
   const order = orders.find((item) => item.trackingNumber === trackingNumber);
+  const [pickupInstructions, setPickupInstructions] = useState('');
+  const readyForPickup = order?.orderStatus === 'Ready for Pickup';
+
+  useEffect(() => {
+    if (!readyForPickup) return;
+    const controller = new AbortController();
+    api('pickup-instructions', { signal: controller.signal })
+      .then((data) => setPickupInstructions(data.pickupInstructions))
+      .catch(() => {
+        if (!controller.signal.aborted) setPickupInstructions('');
+      });
+    return () => controller.abort();
+  }, [readyForPickup]);
 
   // Calculate payment details only when a matching order exists.
   const paymentSummary = order ? calculatePaymentSummary(order) : null;
@@ -182,11 +196,13 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
               </span>
             </div>
 
-            {order.orderStatus === 'Ready for Pickup' && (
+            {readyForPickup && (
               <section aria-labelledby="pickup-heading" className="mt-6 border-t border-border pt-5">
                 <h2 id="pickup-heading" className="font-semibold text-brand">Pickup instructions</h2>
                 <p className="mt-2 text-sm leading-6">
-                  Show your receipt or tracking number at the counter to collect your laundry.{' '}
+                  <span className="whitespace-pre-line wrap-anywhere">
+                    {pickupInstructions || 'Show your receipt or tracking number at the counter to collect your laundry.'}
+                  </span>{' '}
                   {paymentSummary.outstandingBalance > 0 ? (
                     <>Please pay the remaining <strong>{formatPeso(paymentSummary.outstandingBalance)}</strong> at pickup.</>
                   ) : (

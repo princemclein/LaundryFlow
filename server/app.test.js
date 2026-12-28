@@ -43,3 +43,54 @@ test("existing order routes preserve the demo response and validate JSON", async
   assert.equal((await post(JSON.stringify({ ...order, quantity: -1 }))).status, 400);
   assert.equal((await post("{")).status, 400);
 });
+
+function json(method, body) {
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+test("management routes reject untrusted origins and missing database connections", async (t) => {
+  const request = await start(t, null);
+  for (const path of ["/api/staff", "/api/settings"]) {
+    assert.equal((await request(path)).status, 503);
+    assert.equal((await request(path, { headers: { Origin: "https://example.org" } })).status, 403);
+    assert.equal((await request(path, { headers: { "X-Forwarded-For": "192.0.2.1" } })).status, 403);
+  }
+});
+
+test("invalid admin input never reaches the database", async (t) => {
+  const pool = { query: t.mock.fn() };
+  const request = await start(t, pool);
+  assert.equal((await request("/api/staff", json("POST", { name: {}, email: "test" }))).status, 400);
+  assert.equal((await request("/api/staff/0", json("PUT", {}))).status, 400);
+  assert.equal((await request("/api/staff/1/status", json("PATCH", { isActive: "false" }))).status, 400);
+  assert.equal((await request("/api/settings/business", json("PUT", { shopName: " " }))).status, 400);
+  assert.equal((await request("/api/settings/hours", json("PUT", {}))).status, 400);
+  assert.equal(pool.query.mock.callCount(), 0);
+});
+
+test("staff changes handle duplicate email and missing staff without leaking database errors", async (t) => {
+  const pool = { query: t.mock.fn(async () => ({ rows: [] })) };
+  const request = await start(t, pool);
+  const body = { name: " Staff ", email: " staff@example.test " };
+  assert.equal((await request("/api/staff/7", json("PUT", body))).status, 404);
+  assert.deepEqual(pool.query.mock.calls[0].arguments[1], ["Staff", "staff@example.test", "7"]);
+  pool.query.mock.mockImplementation(async () => {
+    throw Object.assign(new Error("private details"), { code: "23505", constraint: "staff_email_unique" });
+  });
+  const duplicate = await request("/api/staff", json("POST", body));
+  assert.equal(duplicate.status, 409);
+  assert.match((await duplicate.json()).errors.email, /already belongs/);
+});
+
+test("hours require a saved shop and only pickup instructions are public", async (t) => {
+  const { daysOfWeek } = require("../src/utils/validateSettings.js");
+  const pool = { query: t.mock.fn(async () => ({ rows: [] })) };
+  const request = await start(t, pool);
+  const hours = Object.fromEntries(daysOfWeek.map((day) => [day, { enabled: false }]));
+  assert.equal((await request("/api/settings/hours", json("PUT", hours))).status, 409);
+  pool.query.mock.mockImplementation(async () => ({
+    rows: [{ pickup_instructions: "Bring your receipt.", business_email: "private@example.test" }],
+  }));
+  const result = await request("/api/pickup-instructions");
+  assert.deepEqual(await result.json(), { pickupInstructions: "Bring your receipt." });
+});

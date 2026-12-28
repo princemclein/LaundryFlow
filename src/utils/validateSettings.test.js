@@ -40,3 +40,13 @@ test('accepts a valid enabled schedule and disabled empty days', () => {
     Tuesday: { enabled: false, openingTime: '', closingTime: '' },
   }), {});
 });
+
+test('rejects malformed schedules and times outside the 24-hour clock', () => {
+  assert.ok(validateOperatingHours({ Monday: null }).schedule);
+  assert.ok(validateOperatingHours({ Unknown: { enabled: false } }).schedule);
+  const errors = validateOperatingHours({
+    Friday: { enabled: true, openingTime: '08:60', closingTime: '25:00' },
+  });
+  assert.ok(errors.Friday.openingTime);
+  assert.ok(errors.Friday.closingTime);
+});

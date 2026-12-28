@@ -16,4 +16,16 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 - `GET /api/health/db` returns 200 when the database check succeeds or 503 if setup is missing or unavailable.
 - `GET /api/orders` and `POST /api/orders` still use demo data. They do not read or save real orders.
 
+## Staff and shop settings
+
+Run the frontend with `npm run dev` from the repository root. The Staff and Settings pages use `http://localhost:5000` by default. Set `VITE_API_URL` to change the API origin for these pages and the pickup reminder. Keep `CLIENT_ORIGIN` in the server environment aligned with the frontend URL.
+
+Management routes are for direct local development. Staff status is a record field only. There is no sign-in or access control by account yet. Keep the API off public networks and reverse proxies until admin authorization is in place.
+
+- `GET /api/staff` lists staff. `POST /api/staff` and `PUT /api/staff/:id` accept `name` and `email`. Use `PATCH /api/staff/:id/status` with a boolean `isActive` to change status without deleting history.
+- `GET /api/settings` returns the shop or `null` on first use. Save the business details and optional pickup text with `PUT /api/settings/business` before saving the seven-day schedule with `PUT /api/settings/hours`.
+- `GET /api/pickup-instructions` exposes only the pickup text for customer tracking.
+
+The server loads the shared validation modules from `src/utils`. Run it from the full repository.
+
 Run `npm --prefix server test` for API tests without a database connection.

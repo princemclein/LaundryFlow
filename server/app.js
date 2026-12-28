@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const { checkDatabase } = require("./db");
 const orders = require("./routes/orders");
+const staff = require("./routes/staff");
+const settings = require("./routes/settings");
 
 function createApp(pool, clientOrigin = "http://localhost:5173") {
   const app = express();
@@ -25,6 +27,29 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
     }
   });
   app.use("/api/orders", orders);
+  app.get("/api/pickup-instructions", async (req, res) => {
+    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    const { rows } = await pool.query(
+      "SELECT pickup_instructions FROM public.business_settings WHERE id = 1",
+    );
+    res.json({ pickupInstructions: rows[0]?.pickup_instructions ?? null });
+  });
+
+  // Until admin sign-in exists, only allow direct local management requests.
+  app.use(["/api/staff", "/api/settings"], (req, res, next) => {
+    const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
+      && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname)
+      && !req.get("x-forwarded-for") && !req.get("forwarded");
+    const origin = req.get("origin");
+    if (!local || (origin && origin !== clientOrigin)) {
+      return res.status(403).json({ message: "Local admin access only." });
+    }
+    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  app.use("/api/staff", staff);
+  app.use("/api/settings", settings);
   app.use((req, res) => res.status(404).json({ message: "Route not found." }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

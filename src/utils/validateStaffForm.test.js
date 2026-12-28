@@ -6,26 +6,22 @@ test('requires all fields when adding staff', () => {
   assert.deepEqual(validateStaffForm({}), {
     name: 'Full name is required.',
     email: 'Email address is required.',
-    password: 'Password is required.',
-    confirmPassword: 'Password confirmation is required.',
   });
 });
 
-test('validates email format and matching passwords', () => {
+test('validates email format and the database name limit', () => {
   assert.deepEqual(validateStaffForm({
-    name: 'Laundry Staff',
+    name: 'a'.repeat(151),
     email: 'invalid-email',
-    password: 'first',
-    confirmPassword: 'second',
   }), {
     email: 'Enter a valid email address.',
-    confirmPassword: 'Passwords do not match.',
+    name: 'Use 150 characters or fewer.',
   });
 });
 
-test('does not request passwords when editing staff details', () => {
+test('accepts staff details without login credentials', () => {
   assert.deepEqual(validateStaffForm({
     name: 'Laundry Staff',
     email: 'staff@example.com',
-  }, true), {});
+  }), {});
 });
