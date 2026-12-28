@@ -1,3 +1,4 @@
+const { createAuth, requireAccount } = require("./auth");
 const analytics = require("./routes/analytics");
 const express = require("express");
 const cors = require("cors");
@@ -9,7 +10,7 @@ const services = require("./routes/services");
 const customers = require("./routes/customers");
 const settings = require("./routes/settings");
 
-function createApp(pool, clientOrigin = "http://localhost:5173") {
+function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAuth(pool)) {
   const app = express();
   app.locals.db = pool;
   app.use(cors({ origin: clientOrigin }));
@@ -45,19 +46,26 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
     res.json({ pickupInstructions: rows[0]?.pickup_instructions ?? null });
   });
 
-  // Until admin sign-in exists, only allow direct local management requests.
-  app.use(["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments", "/api/dashboard", "/api/reports"], (req, res, next) => {
+  app.get("/api/auth/config", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!auth.config) return res.status(503).json({ message: "Sign-in setup is incomplete. Configure Supabase Auth on the server." });
+    res.json(auth.config);
+  });
+
+  app.use("/api", (req, res, next) => {
     const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
       && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname)
       && !req.get("x-forwarded-for") && !req.get("forwarded");
     const origin = req.get("origin");
     if (!local || (origin && origin !== clientOrigin)) {
-      return res.status(403).json({ message: "Local admin access only." });
+      return res.status(403).json({ message: "Local access only." });
     }
     if (!pool) return res.status(503).json({ message: "Database unavailable." });
     res.set("Cache-Control", "no-store");
     next();
   });
+  app.use("/api", requireAccount(auth));
+  app.get("/api/session", (req, res) => res.json(req.account));
   app.use("/api", analytics);
   app.use("/api/staff", staff);
   app.use("/api/orders", orders);
