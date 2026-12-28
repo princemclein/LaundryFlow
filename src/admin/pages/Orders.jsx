@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useOrders } from "../../utils/useOrders";
+import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronDown,
@@ -45,33 +46,7 @@ export default function OrdersPage() {
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [orders, setOrders] = useState([]);
-
-  useEffect(() => {
-    async function fetchOrders() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch("http://localhost:5000/api/orders");
-        if (!response.ok) {
-          throw new Error(`Error fetching orders: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-
-        setOrders(data.orders);
-      } catch (error) {
-        setError(error.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchOrders();
-  }, []);
+  const { orders, loading, error } = useOrders();
 
   const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
   const filteredOrders = filterOrders(
