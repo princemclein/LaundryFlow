@@ -14,9 +14,7 @@ router.param("id", (req, res, next, id) => {
 
 router.get("/", async (req, res) => {
   const result = await req.app.locals.db.query(
-    req.query.selection === "true"
-      ? "SELECT staff_id AS id, full_name AS name FROM public.staff WHERE is_active ORDER BY full_name"
-      : `SELECT ${fields} FROM public.staff ORDER BY staff_id DESC`,
+    `SELECT ${fields} FROM public.staff ORDER BY staff_id DESC`,
   );
   res.json(result.rows);
 });
