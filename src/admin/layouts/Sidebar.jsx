@@ -31,10 +31,9 @@ const navigationItems = [
 
 const accountItems = [
   { label: 'Customer Feedback', href: '#customer-feedback', icon: faComments },
-  { label: 'Logout', href: '#logout', icon: faRightFromBracket },
 ]
 
-export default function Sidebar({ theme, onToggleTheme, activePage }) {
+export default function Sidebar({ account, onLogout, theme, onToggleTheme, activePage }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const closeMobileMenu = () => setMobileMenuOpen(false)
 
@@ -109,7 +108,7 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
 
         <nav aria-label="Account navigation" className="mt-6 lg:mt-auto">
           <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
-            Account
+            {account.name} · Admin
           </p>
           <ul className="flex flex-col gap-1">
             {accountItems.map(({ label, href, icon }) => (
@@ -124,6 +123,13 @@ export default function Sidebar({ theme, onToggleTheme, activePage }) {
                 </a>
               </li>
             ))}
+            <li>
+              <button type="button" onClick={onLogout}
+                className="flex w-full items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-background hover:text-heading">
+                <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" className="mr-3 w-4" />
+                Logout
+              </button>
+            </li>
           </ul>
         </nav>
 
