@@ -45,6 +45,9 @@ export default function Login({ theme, message, onSignIn }) {
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
+          <a href="/forgot-password" className="mt-4 block text-center text-sm font-medium text-brand hover:underline">
+            Forgot password?
+          </a>
         </section>
         <p className="mt-6 text-center text-sm text-muted">
           Picking up laundry? <a href="/track" className="font-medium text-brand hover:underline">Track your order</a>
