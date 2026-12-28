@@ -24,6 +24,12 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 - `GET /api/tracking/:number` returns progress, dates and amounts without names, contact details or transaction records. QR codes use the frontend origin. A localhost QR link works only on the development machine.
 - Staff select the receiver at intake. Until sign-in is integrated, subsequent status history has no verified actor.
 
+## Dashboards and reports
+
+- `GET /api/dashboard` serves the admin overview. Use `view=staff` for intake, processing, hold and pickup counts, `view=attention` for the full follow-up list or `view=activity` for status and payment history.
+- `GET /api/reports` accepts `range=today`, `week`, `month` (default) or `custom` with inclusive `start` and `end` in YYYY-MM-DD format. Periods follow Manila time. Weeks start Monday.
+- Sales count payments by collection date. Order counts use intake date and current status. Completed means released. Balances and billed service totals exclude cancelled orders. Service amounts use the stored line subtotals, including unpaid charges.
+
 ## Staff, customers, services and shop settings
 
 Run the frontend with `npm run dev` from the repository root. The frontend uses `http://localhost:5000` by default. Set `VITE_API_URL` to change the API origin. Keep `CLIENT_ORIGIN` in the server environment aligned with the frontend URL.
