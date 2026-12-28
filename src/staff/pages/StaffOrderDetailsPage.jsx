@@ -1,15 +1,15 @@
+import { useOrders } from '../../utils/useOrders';
+import TrackingCode from '../../common/components/TrackingCode';
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import {
   getStaffPaymentSummary,
   parseStaffPaymentAmount,
-  recordStaffPayment,
   roundAmount,
 } from '../utils/staffOrderPayment';
 import {
   isTerminalOrderStatus,
-  updateStaffOrderStatus,
 } from '../utils/updateStaffOrderStatus';
 
 const orderStatuses = [
@@ -79,16 +79,10 @@ function Detail({ label, value }) {
   );
 }
 
-export default function StaffOrderDetailsPage({
-  orderId,
-  orders = [],
-  onUpdateOrder,
-}) {
-  const order = orders.find(
-    (item) => String(item.id ?? '') === orderId
-      || String(item.trackingNumber ?? '') === orderId,
-  );
-  const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
+export default function StaffOrderDetailsPage({ orderId }) {
+  const { order, error, saving, save } = useOrders(orderId);
+  const [draft, setSelectedStatus] = useState(null);
+  const selectedStatus = draft ?? order?.orderStatus ?? '';
   const [pendingStatus, setPendingStatus] = useState('');
   const [releaseSource, setReleaseSource] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
@@ -133,34 +127,22 @@ export default function StaffOrderDetailsPage({
     }
   };
 
-  const confirmPaymentRecording = () => {
-    if (!order || !pendingPayment) return;
-    if (order.orderStatus === 'Cancelled') {
-      setPaymentError('Payments cannot be recorded for cancelled orders.');
+  const confirmPaymentRecording = async () => {
+    if (!pendingPayment || saving) return;
+    try {
+      await save('payments', pendingPayment);
+    } catch (err) {
+      setPaymentError(err.message);
       setPendingPayment(null);
       return;
     }
-
-    const updatedOrder = recordStaffPayment(order, {
-      ...pendingPayment,
-      paidAt: new Date().toISOString(),
-    });
-    if (!updatedOrder) {
-      setPaymentError('Payment could not be recorded against the current balance.');
-      setPendingPayment(null);
-      return;
-    }
-
-    onUpdateOrder?.((currentOrders) => currentOrders.map((current) => (
-      current === order ? updatedOrder : current
-    )));
     setPaymentAmount('');
     setPendingPayment(null);
     setReleaseBalanceConfirmed(false);
-    setPaymentMessage('Payment recorded for this session only. It has not been saved.');
+    setPaymentMessage('Payment recorded.');
   };
 
-  const confirmStatusChange = () => {
+  const confirmStatusChange = async () => {
     if (!order || !pendingStatus || pendingStatus === order.orderStatus || isTerminalStatus) return;
     if (
       pendingStatus === 'Released'
@@ -171,19 +153,16 @@ export default function StaffOrderDetailsPage({
       )
     ) return;
 
-    const updatedOrder = updateStaffOrderStatus(
-      order,
-      pendingStatus,
-      new Date().toISOString(),
-      'Staff Member',
-    );
-    if (updatedOrder === order) return;
-
-    onUpdateOrder?.((currentOrders) => currentOrders.map((current) => (
-      current === order ? updatedOrder : current
-    )));
+    if (saving) return;
+    try {
+      await save('status', { status: pendingStatus, confirmBalance: releaseBalanceConfirmed });
+    } catch (err) {
+      setStatusMessage(err.message);
+      setPendingStatus('');
+      return;
+    }
     setSelectedStatus(pendingStatus);
-    setStatusMessage(`Status updated to ${pendingStatus}. This change is temporary.`);
+    setStatusMessage(`Status updated to ${pendingStatus}.`);
     if (pendingStatus === 'Cancelled') {
       setPendingPayment(null);
       setPaymentError('');
@@ -269,7 +248,7 @@ export default function StaffOrderDetailsPage({
         <button
           type="button"
           onClick={confirmStatusChange}
-          disabled={pendingStatus === 'Released' && (
+          disabled={saving || pendingStatus === 'Released' && (
             remainingBalance === null
             || (remainingBalance > 0 && !releaseBalanceConfirmed)
           )}
@@ -298,20 +277,8 @@ export default function StaffOrderDetailsPage({
         Back to Orders
       </a>
 
-      {orders.length === 0 ? (
-        <section className="rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h2 className="text-xl font-semibold">Order data unavailable</h2>
-          <p className="mt-2 text-sm text-muted">
-            Order details will appear here when staff order data is connected.
-          </p>
-        </section>
-      ) : !order ? (
-        <section className="rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h2 className="text-xl font-semibold">Order not found</h2>
-          <p className="mt-2 text-sm text-muted">
-            No available order matches “{orderId || 'unknown'}”.
-          </p>
-        </section>
+      {!order ? (
+        <p role={error ? 'alert' : 'status'}>{error || 'Loading order…'}</p>
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-3">
@@ -349,6 +316,8 @@ export default function StaffOrderDetailsPage({
                   value={order.dateReceived ?? order.receivedAt}
                 />
                 <Detail label="Tracking Number" value={order.trackingNumber} />
+                <Detail label="Received by" value={order.receiver} />
+                <div><TrackingCode number={order.trackingNumber} /></div>
                 {order.orderStatus === 'Released' && (
                   <Detail
                     label="Actual Pickup Date"
@@ -459,7 +428,7 @@ export default function StaffOrderDetailsPage({
                       type="button"
                       onClick={confirmPaymentRecording}
                       disabled={
-                        !canRecordPayment
+                        saving || !canRecordPayment
                         || remainingBalance === 0
                         || !pendingPayment
                         || pendingPayment.amount > remainingBalance
@@ -666,9 +635,6 @@ export default function StaffOrderDetailsPage({
                   {statusMessage}
                 </p>
               )}
-              <p className="mt-3 text-xs text-muted">
-                Status changes are temporary and are not saved to a database.
-              </p>
             </section>
 
             <section
@@ -698,7 +664,7 @@ export default function StaffOrderDetailsPage({
                         <p className="mt-1 text-xs text-muted">
                           {formatHistoryDate(entry.changedAt)}
                           <span className="mx-2">·</span>
-                          {entry.actor || 'Staff member unavailable'}
+                          {entry.actor || 'Actor unavailable'}
                         </p>
                       </div>
                     </li>
