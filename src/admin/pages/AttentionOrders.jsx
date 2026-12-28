@@ -1,3 +1,4 @@
+import { useAnalytics, peso } from '../../utils/useAnalytics';
 import { useState } from 'react';
 import {
   getPageItems,
@@ -42,7 +43,7 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
           {orders.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-5 py-12 text-center text-muted">
-                Order records will appear here once connected.
+                No orders need attention.
               </td>
             </tr>
           ) : (
@@ -52,12 +53,14 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
                 className="border-t border-border"
               >
                 <td className="px-5 py-4 font-medium">
-                  {order.trackingNumber}
+                  <a href={`/admin/orders/${encodeURIComponent(order.trackingNumber)}`} className="text-brand hover:underline">
+                    {order.trackingNumber}
+                  </a>
                 </td>
-                <td className="record-subtitle px-5 py-4">{order.customerName}</td>
+                <td className="record-subtitle px-5 py-4">{order.customer}</td>
                 <td data-label="Status" className="px-5 py-4">{order.status}</td>
-                <td data-label="Est. completion" className="px-5 py-4">{order.estimatedCompletion}</td>
-                <td data-label="Balance due" className="px-5 py-4">{order.balanceDue}</td>
+                <td data-label="Est. completion" className="px-5 py-4">{order.estimatedCompletion ?? 'Not set'}</td>
+                <td data-label="Balance due" className="px-5 py-4">{peso(order.balance)}</td>
               </tr>
             ))
           )}
@@ -96,7 +99,8 @@ export function AttentionOrdersTable({ orders = [], preview = false }) {
   );
 }
 
-export default function AttentionOrdersPage({ orders = [] }) {
+export default function AttentionOrdersPage() {
+  const { data, error } = useAnalytics('dashboard?view=attention');
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <a
@@ -115,7 +119,9 @@ export default function AttentionOrdersPage({ orders = [] }) {
         aria-label="All orders needing attention"
         className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
       >
-        <AttentionOrdersTable orders={orders} />
+        {data ? <AttentionOrdersTable orders={data.attention} /> : (
+          <p className="p-5" role={error ? 'alert' : 'status'}>{error || 'Loading orders…'}</p>
+        )}
       </section>
     </main>
   );
