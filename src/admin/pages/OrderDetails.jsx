@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faCheck, faChevronDown, faCopy } from '@fortawesome/free-solid-svg-icons';
-import { calculatePaymentSummary, updateOrderStatus } from '../../data/mockOrders';
+import { useOrders } from '../../utils/useOrders';
+import TrackingCode from '../../common/components/TrackingCode';
 import { getPublicTrackingUrl } from '../../utils/trackingUrl';
 
 const orderStatuses = [
@@ -43,27 +44,29 @@ function formatPeso(amount) {
   }).format(amount);
 }
 
-export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) {
-  const order = orders.find((item) => item.trackingNumber === trackingNumber);
-  const [selectedStatus, setSelectedStatus] = useState(order?.orderStatus ?? '');
+export default function OrderDetailsPage({ trackingNumber }) {
+  const { order, error, saving, save } = useOrders(trackingNumber);
+  const [draft, setSelectedStatus] = useState('');
+  const selectedStatus = draft || order?.orderStatus;
+  const terminal = ['Released', 'Cancelled'].includes(order?.orderStatus);
   const [statusMessage, setStatusMessage] = useState('');
   const [trackingCopyMessage, setTrackingCopyMessage] = useState('');
-  const paymentSummary = order
-    ? calculatePaymentSummary(order)
-    : null;
 
   const returnToOrders = () => {
     window.history.pushState({}, '', '/admin/orders');
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
-  const handleStatusUpdate = () => {
-    if (!order || selectedStatus === order.orderStatus) return;
-
-    setOrders((currentOrders) =>
-      updateOrderStatus(currentOrders, trackingNumber, selectedStatus),
-    );
-    setStatusMessage(`Status updated to ${selectedStatus}.`);
+  const handleStatusUpdate = async () => {
+    if (saving || terminal || selectedStatus === order.orderStatus) return;
+    const confirmBalance = selectedStatus === 'Released' && order.outstandingBalance > 0;
+    if (confirmBalance && !window.confirm(`Release with ${formatPeso(order.outstandingBalance)} still due?`)) return;
+    try {
+      await save('status', { status: selectedStatus, confirmBalance });
+      setStatusMessage(`Status updated to ${selectedStatus}.`);
+    } catch (err) {
+      setStatusMessage(err.message);
+    }
   };
 
   const copyTrackingNumber = async () => {
@@ -97,10 +100,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
           Back to Orders
         </button>
         <section className="mt-5 rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h1 className="text-xl font-semibold">Order not found</h1>
-          <p className="mt-2 text-sm text-muted">
-            No order exists for tracking number "{trackingNumber || 'unknown'}".
-          </p>
+          <h1 className="text-xl font-semibold">{error || 'Loading order…'}</h1>
         </section>
       </main>
     );
@@ -144,9 +144,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
         <section aria-labelledby="order-tracking" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
           <h2 id="order-tracking" className="mb-4 font-semibold">Order Tracking</h2>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-background px-3 text-center text-xs text-muted">
-              QR code pending approved library
-            </div>
+            <TrackingCode number={order.trackingNumber} />
             <div className="min-w-0">
               <p className="text-sm font-medium text-heading">Scan to track this order.</p>
               <p className="mt-2 break-all text-xs text-muted">{getPublicTrackingUrl(order.trackingNumber)}</p>
@@ -160,9 +158,10 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
             <DetailItem label="Tracking Number" value={order.trackingNumber} />
             <DetailItem label="Order Status" value={order.orderStatus} />
             <DetailItem label="Date Received" value={order.dateReceived} />
+            <DetailItem label="Received By" value={order.receiver} />
             <DetailItem label="Estimated Completion" value={order.estimatedCompletion} />
             {order.orderStatus === 'Released' && (
-              <DetailItem label="Actual Pickup Date" value={order.actualPickupDate} />
+              <DetailItem label="Actual Pickup Date" value={formatHistoryDate(order.actualPickupDate)} />
             )}
           </dl>
           <div className="mt-5 border-t border-border pt-5">
@@ -173,6 +172,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
               <div className="relative w-full sm:w-56">
                 <select
                   id="update-order-status"
+                  disabled={saving || terminal}
                   value={selectedStatus}
                   onChange={(event) => {
                     setSelectedStatus(event.target.value);
@@ -181,7 +181,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
                   className="h-10 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-10 text-sm text-heading outline-none focus:border-brand"
                 >
                   {orderStatuses.map((status) => (
-                    <option key={status} value={status}>{status}</option>
+                    <option disabled={status === 'Released' && order.orderStatus !== 'Ready for Pickup'} key={status} value={status}>{status}</option>
                   ))}
                 </select>
                 <FontAwesomeIcon
@@ -193,7 +193,7 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
               <button
                 type="button"
                 onClick={handleStatusUpdate}
-                disabled={selectedStatus === order.orderStatus}
+                disabled={saving || terminal || selectedStatus === order.orderStatus}
                 className="h-10 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Update Status
@@ -248,10 +248,10 @@ export default function OrderDetailsPage({ trackingNumber, orders, setOrders }) 
         <section aria-labelledby="payment-information" className="rounded-xl border border-border bg-surface p-5 shadow-sm xl:col-span-2">
           <h2 id="payment-information" className="mb-5 font-semibold">Payment Information</h2>
           <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <DetailItem label="Total Amount" value={formatPeso(paymentSummary.totalAmount)} />
-            <DetailItem label="Amount Paid" value={formatPeso(paymentSummary.totalPaid)} />
-            <DetailItem label="Outstanding Balance" value={formatPeso(paymentSummary.outstandingBalance)} />
-            <DetailItem label="Payment Status" value={paymentSummary.paymentStatus} />
+            <DetailItem label="Total Amount" value={formatPeso(order.totalAmountValue)} />
+            <DetailItem label="Amount Paid" value={formatPeso(order.amountPaidValue)} />
+            <DetailItem label="Outstanding Balance" value={formatPeso(order.outstandingBalance)} />
+            <DetailItem label="Payment Status" value={order.paymentStatus} />
           </dl>
 
           <div className="mt-5 border-t border-border pt-5">
