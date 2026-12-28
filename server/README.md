@@ -10,6 +10,8 @@ Use Node.js 22.12+ and run these commands from the repository root.
 
 The default API port is 5000 and the default frontend origin is `http://localhost:5173`.
 
+The Supabase pooler uses `verify-full` with the bundled [Supabase public root certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). Include `prod-ca-2021.crt` when deploying the server. An explicit `sslrootcert` in the connection URI overrides this default.
+
 - `GET /api/health` checks the Express process.
 - `GET /api/health/db` returns 200 when the database check succeeds or 503 if setup is missing or unavailable.
 - `GET /api/orders` and `POST /api/orders` still use demo data. They do not read or save real orders.
