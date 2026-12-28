@@ -31,17 +31,44 @@ test("database readiness checks the schema and keeps errors private", async (t) 
   assert.deepEqual(await unavailable.json(), { database: "UNAVAILABLE" });
 });
 
-test("existing order routes preserve the demo response and validate JSON", async (t) => {
-  const request = await start(t, null);
-  const response = await request("/api/orders");
-  assert.equal((await response.json()).orders[0].trackingNumber, "LF-2026-001");
-  const post = (body) => request("/api/orders", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body,
-  });
-  const order = { customerName: "Test", service: "Wash", quantity: 2 };
-  assert.equal((await post(JSON.stringify(order))).status, 201);
-  assert.equal((await post(JSON.stringify({ ...order, quantity: -1 }))).status, 400);
-  assert.equal((await post("{")).status, 400);
+test("order creation rejects malformed items and duplicate services before writing", async (t) => {
+  const pool = { connect: t.mock.fn() };
+  const request = await start(t, pool);
+  for (const items of [[], [null], [{ serviceId: 1 }, { serviceId: "1" }]]) {
+    const response = await request("/api/orders", json("POST", { customerId: 1, staffId: 1, items }));
+    assert.equal(response.status, 400);
+  }
+  assert.equal(pool.connect.mock.callCount(), 0);
+});
+
+test("a price change rolls the order back and releases the client", async (t) => {
+  const db = {
+    query: t.mock.fn(async () => ({ rows: [{ service_id: "1", price: "55", pricing_unit: "per_kg" }] })),
+    release: t.mock.fn(),
+  };
+  const request = await start(t, { connect: async () => db });
+  const response = await request("/api/orders", json("POST", {
+    staffId: "1", customerId: "2", items: [{ serviceId: "1", price: 50, unit: "per_kg", quantity: 1 }],
+  }));
+  assert.equal(response.status, 409);
+  assert.equal(db.query.mock.calls.at(-1).arguments[0], "ROLLBACK");
+  assert.equal(db.release.mock.callCount(), 1);
+});
+
+test("public tracking exposes progress and balances without private data", async (t) => {
+  const pool = { query: t.mock.fn(async () => ({ rows: [{
+    trackingNumber: "LF-123", status: "ready_for_pickup", received_at: "2026-01-10",
+    total_amount: "100", total_paid: "75", outstanding_balance: "25", payment_status: "partially_paid",
+    full_name: "Private", phone_number: "Private", payment_reference: "Private",
+  }] })) };
+  const request = await start(t, pool);
+  const response = await request("/api/tracking/lf-123");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.orderStatus, "Ready for Pickup");
+  assert.equal(data.outstandingBalance, 25);
+  assert.doesNotMatch(JSON.stringify(data), /Private/);
+  assert.deepEqual(pool.query.mock.calls[0].arguments[1], ["LF-123"]);
 });
 
 function json(method, body) {
@@ -50,7 +77,7 @@ function json(method, body) {
 
 test("management routes reject untrusted origins and missing database connections", async (t) => {
   const request = await start(t, null);
-  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers"]) {
+  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders"]) {
     assert.equal((await request(path)).status, 503);
     assert.equal((await request(path, { headers: { Origin: "https://example.org" } })).status, 403);
     assert.equal((await request(path, { headers: { "X-Forwarded-For": "192.0.2.1" } })).status, 403);
