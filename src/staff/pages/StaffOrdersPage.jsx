@@ -1,3 +1,4 @@
+import { useOrders } from '../../utils/useOrders';
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -38,7 +39,8 @@ const orderBadgeStyles = {
   Cancelled: 'bg-red-50 text-red-700',
 };
 
-export default function StaffOrdersPage({ orders = [] }) {
+export default function StaffOrdersPage() {
+  const { orders, loading, error } = useOrders();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
   const [startDate, setStartDate] = useState('');
@@ -204,9 +206,9 @@ export default function StaffOrdersPage({ orders = [] }) {
             {filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-5 py-12 text-center text-sm text-muted">
-                  {orders.length === 0
+                  {error || (loading ? 'Loading orders…' : orders.length === 0
                     ? 'No orders have been received yet.'
-                    : 'No orders match the active filters.'}
+                    : 'No orders match the active filters.')}
                 </td>
               </tr>
             ) : (
