@@ -1,3 +1,4 @@
+import { useAnalytics, peso } from './utils/useAnalytics';
 import { useEffect, useState } from 'react';
 import Sidebar from './admin/layouts/Sidebar';
 import AttentionOrdersPage, {
@@ -20,13 +21,6 @@ import SettingsPage from './admin/pages/Settings';
 import CustomerTrackingPage from './customer/pages/CustomerTracking';
 import StaffLayout from './staff/layouts/StaffLayout';
 import { routeFromLocation } from './utils/pageFromHash';
-
-const dashboardStats = [
-  { label: 'Active Orders' },
-  { label: 'Ready for Pickup' },
-  { label: 'Outstanding Balance' },
-  { label: 'Sales Today' },
-];
 
 const orderStatuses = [
   'Received',
@@ -168,33 +162,45 @@ export default function App() {
       ) : route.page === 'recent-activity' ? (
         <RecentActivityPage />
       ) : (
-        <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
-          <header className="mb-8">
-            <h1 className="text-2xl font-semibold">Dashboard</h1>
-            <p className="mt-1 text-sm text-muted">
-              An overview of your laundry operations.
-            </p>
-          </header>
+        <Dashboard />
+      )}
+    </div>
+  );
+}
 
+function Dashboard() {
+  const { data, error } = useAnalytics('dashboard');
+  const dashboardStats = data ? [
+    ['Active Orders', data.active],
+    ['Ready for Pickup', data.counts['Ready for Pickup']],
+    ['Outstanding Balance', peso(data.outstanding)],
+    ['Sales Today', peso(data.sales)],
+  ] : [];
+
+  return (
+    <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted">
+          An overview of your laundry operations.
+        </p>
+      </header>
+
+      {!data ? (
+        <p role={error ? 'alert' : 'status'}>{error || 'Loading dashboard…'}</p>
+      ) : (
+        <>
           <section
             aria-label="Business overview"
             className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
           >
-            {dashboardStats.map(({ label }) => (
+            {dashboardStats.map(([label, value]) => (
               <article
                 key={label}
                 className="rounded-xl border border-border bg-surface p-5 shadow-sm"
               >
                 <h2 className="text-sm font-medium text-muted">{label}</h2>
-                <p
-                  className="mt-5 text-2xl font-semibold text-heading"
-                  aria-label={`${label} unavailable`}
-                >
-                  N/A
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  Live data not connected
-                </p>
+                <p className="mt-5 wrap-anywhere text-2xl font-semibold text-heading">{value}</p>
               </article>
             ))}
           </section>
@@ -215,10 +221,7 @@ export default function App() {
                   className="rounded-xl border border-border bg-surface p-5 shadow-sm"
                 >
                   <h3 className="text-sm font-medium text-muted">{status}</h3>
-                  <p className="mt-4 text-2xl font-semibold text-heading">N/A</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Live data not connected
-                  </p>
+                  <p className="mt-4 text-2xl font-semibold text-heading">{data.counts[status]}</p>
                 </article>
               ))}
             </div>
@@ -245,12 +248,12 @@ export default function App() {
                 View all
               </a>
             </div>
-            <AttentionOrdersTable preview />
+            <AttentionOrdersTable preview orders={data.attention} />
           </section>
 
-          <RecentActivitySection />
-        </main>
+          <RecentActivitySection activity={data.activity} />
+        </>
       )}
-    </div>
+    </main>
   );
 }
