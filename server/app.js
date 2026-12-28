@@ -1,3 +1,4 @@
+const analytics = require("./routes/analytics");
 const express = require("express");
 const cors = require("cors");
 const { checkDatabase } = require("./db");
@@ -45,7 +46,7 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
   });
 
   // Until admin sign-in exists, only allow direct local management requests.
-  app.use(["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments"], (req, res, next) => {
+  app.use(["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments", "/api/dashboard", "/api/reports"], (req, res, next) => {
     const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
       && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname)
       && !req.get("x-forwarded-for") && !req.get("forwarded");
@@ -57,6 +58,7 @@ function createApp(pool, clientOrigin = "http://localhost:5173") {
     res.set("Cache-Control", "no-store");
     next();
   });
+  app.use("/api", analytics);
   app.use("/api/staff", staff);
   app.use("/api/orders", orders);
   app.get("/api/payments", async (req, res) => {
