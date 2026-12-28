@@ -77,7 +77,7 @@ function json(method, body) {
 
 test("management routes reject untrusted origins and missing database connections", async (t) => {
   const request = await start(t, null);
-  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments"]) {
+  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments", "/api/dashboard", "/api/reports"]) {
     assert.equal((await request(path)).status, 503);
     assert.equal((await request(path, { headers: { Origin: "https://example.org" } })).status, 403);
     assert.equal((await request(path, { headers: { "X-Forwarded-For": "192.0.2.1" } })).status, 403);
@@ -214,4 +214,37 @@ test("hours require a saved shop and only pickup instructions are public", async
   }));
   const result = await request("/api/pickup-instructions");
   assert.deepEqual(await result.json(), { pickupInstructions: "Bring your receipt." });
+});
+
+test("reports reject invalid periods and use bound inclusive dates", async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [{ sales: "35.50", outstanding: "10", counts: { released: 1 } }] }));
+  const request = await start(t, { query });
+  for (const params of ["range=unknown", "range=custom", "range=custom&start=2026-02-29&end=2026-03-01",
+    "range=custom&start=2026-05-02&end=2026-05-01"]) {
+    assert.equal((await request("/api/reports?" + params)).status, 400);
+  }
+  assert.equal(query.mock.callCount(), 0);
+  const response = await request("/api/reports?range=custom&start=2026-05-01&end=2026-05-01");
+  assert.deepEqual(query.mock.calls[0].arguments[1], ["custom", "2026-05-01", "2026-05-01"]);
+  const report = await response.json();
+  assert.equal(report.sales, 35.5);
+  assert.equal(report.counts.Released, 1);
+  assert.equal(report.counts.Washing, 0);
+  assert.deepEqual(report.services, []);
+});
+
+test("dashboard maps stage labels, balances and recent activity", async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [{
+    sales: "20.45", outstanding: "12.00", counts: { ready_for_pickup: 1 },
+    attention: [{ status: "ready_for_pickup", trackingNumber: "LF-1" }],
+  }] }));
+  query.mock.mockImplementationOnce(async () => ({ rows: [{ status: "folding_packaging", trackingNumber: "LF-1" }] }), 1);
+  const request = await start(t, { query });
+  const response = await request("/api/dashboard");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.counts["Ready for Pickup"], 1);
+  assert.equal(data.attention[0].status, "Ready for Pickup");
+  assert.equal(data.outstanding, 12);
+  assert.equal(data.activity[0].status, "Folding and Packaging");
 });
