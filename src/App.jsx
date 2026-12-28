@@ -56,7 +56,6 @@ export default function App({
     })),
   );
   const [staffOrderRecords, setStaffOrderRecords] = useState(staffOrders);
-  const [services, setServices] = useState([]);
   const [route, setRoute] = useState(() =>
     routeFromLocation(window.location.pathname, window.location.hash),
   );
@@ -101,34 +100,6 @@ export default function App({
     setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'));
   };
 
-  const saveService = (service) => {
-    if (service.id) {
-      setServices((currentServices) =>
-        currentServices.map((current) =>
-          current.id === service.id ? service : current,
-        ),
-      );
-    } else {
-      setServices((currentServices) => [
-        ...currentServices,
-        { ...service, id: crypto.randomUUID() },
-      ]);
-    }
-
-    window.history.pushState({}, '', '/admin/services');
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  };
-
-  const toggleServiceAvailability = (serviceId) => {
-    setServices((currentServices) =>
-      currentServices.map((service) =>
-        service.id === serviceId
-          ? { ...service, isAvailable: !service.isAvailable }
-          : service,
-      ),
-    );
-  };
-
   const isPublicTracking = route.page === 'tracking';
   const isStaffPage = route.page.startsWith('staff-');
 
@@ -150,7 +121,6 @@ export default function App({
           orders={staffOrderRecords}
           onUpdateOrder={setStaffOrderRecords}
           customers={customers ?? []}
-          services={services}
         />
       </div>
     );
@@ -190,17 +160,12 @@ export default function App({
       ) : route.page === 'settings' ? (
         <SettingsPage />
       ) : route.page === 'services' ? (
-        <ServicesPage
-          services={services}
-          onToggleAvailability={toggleServiceAvailability}
-        />
+        <ServicesPage />
       ) : route.page === 'service-form' ? (
         <ServiceFormPage
           key={`${route.mode}:${route.serviceId ?? ''}`}
           mode={route.mode}
           serviceId={route.serviceId}
-          services={services}
-          onSave={saveService}
         />
       ) : route.page === 'customers' ? (
         <CustomersPage customers={adminCustomers} />

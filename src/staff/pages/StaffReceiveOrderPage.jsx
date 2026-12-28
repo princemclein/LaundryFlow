@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { validateCustomerForm } from '../../utils/validateCustomerForm';
+import { useServices } from '../../utils/useServices';
 import {
   calculateLineTotal,
   calculateOrderTotal,
@@ -23,18 +24,11 @@ function getQuantityStep(pricingUnit) {
 
 export default function StaffReceiveOrderPage({
   customers = [],
-  services = [],
 }) {
   const availableCustomers = customers.filter(
     (customer) => customer.name && customer.phoneNumber,
   );
-  const availableServices = services.filter(
-    (service) => service.isAvailable !== false
-      && service.name
-      && Number.isFinite(Number(service.price))
-      && Number(service.price) > 0
-      && service.pricingUnit,
-  );
+  const { services: availableServices, loading, loadError } = useServices({ availableOnly: true });
   const [customerMode, setCustomerMode] = useState(
     availableCustomers.length ? 'existing' : 'new',
   );
@@ -306,10 +300,11 @@ export default function StaffReceiveOrderPage({
               <h2 id="laundry-services-heading" className="font-semibold">
                 Laundry services
               </h2>
-              {availableServices.length === 0 ? (
+              {loadError ? (
+                <p role="alert" className="mt-4 text-sm text-red-700">{loadError}</p>
+              ) : availableServices.length === 0 ? (
                 <p className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm text-muted">
-                  No service records are available. Service selection will be enabled when
-                  service data is connected.
+                  {loading ? 'Loading services…' : 'No active services. Ask an admin to make a service available.'}
                 </p>
               ) : (
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">

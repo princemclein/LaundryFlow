@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import Pagination from '../../common/components/Pagination';
+import { api } from '../../utils/api';
+import { useServices } from '../../utils/useServices';
 
 const formatPrice = (price) => new Intl.NumberFormat('en-PH', {
   style: 'currency',
   currency: 'PHP',
 }).format(price);
 
-export default function ServicesPage({
-  services = [],
-  onToggleAvailability,
-}) {
+export default function ServicesPage() {
+  const { services, setServices, loading, loadError } = useServices();
+  const [savingId, setSavingId] = useState(null);
+  const [saveError, setSaveError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -27,6 +29,21 @@ export default function ServicesPage({
     firstServiceIndex,
     firstServiceIndex + pageSize,
   );
+
+  const toggleAvailability = async (service) => {
+    setSavingId(service.id);
+    setSaveError('');
+    try {
+      const saved = await api(`services/${service.id}/availability`, {
+        method: 'PATCH', body: { isAvailable: !service.isAvailable },
+      });
+      setServices((current) => current.map((item) => item.id === saved.id ? saved : item));
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
@@ -45,9 +62,7 @@ export default function ServicesPage({
         </a>
       </header>
 
-      <p className="mb-4 text-sm text-muted">
-        Changes are temporary and will be cleared when you refresh. Nothing is saved to a database.
-      </p>
+      {saveError && <p role="alert" className="mb-4 text-sm text-red-700">{saveError}</p>}
 
       <section
         aria-label="Services content"
@@ -105,7 +120,8 @@ export default function ServicesPage({
               {services.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
-                    No services are available yet.
+                    {loadError ? <span role="alert">{loadError}</span>
+                      : loading ? 'Loading services…' : 'No services are available yet.'}
                   </td>
                 </tr>
               ) : filteredServices.length === 0 ? (
@@ -141,11 +157,12 @@ export default function ServicesPage({
                         </a>
                         <button
                           type="button"
-                          onClick={() => onToggleAvailability(service.id)}
+                          onClick={() => toggleAvailability(service)}
+                          disabled={savingId !== null}
                           aria-label={`${service.isAvailable ? 'Deactivate' : 'Activate'} ${service.name}`}
                           className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-heading transition-colors hover:bg-background"
                         >
-                          {service.isAvailable ? 'Deactivate' : 'Activate'}
+                          {savingId === service.id ? 'Saving…' : service.isAvailable ? 'Deactivate' : 'Activate'}
                         </button>
                       </div>
                     </td>

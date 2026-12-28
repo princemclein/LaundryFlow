@@ -1,45 +1,59 @@
-import { useState } from 'react';
-import { validateServiceForm } from '../../utils/validateServiceForm';
+import { useEffect, useState } from 'react';
+import { api } from '../../utils/api';
+import { pricingUnits, validateServiceForm } from '../../utils/validateServiceForm';
 
 export default function ServiceFormPage({
   mode = 'create',
   serviceId,
-  services = [],
-  onSave,
 }) {
   const isEditing = mode === 'edit';
-  const service = isEditing
-    ? services.find((item) => String(item.id) === serviceId)
-    : null;
-  const [values, setValues] = useState(() => ({
-    name: service?.name ?? '',
-    description: service?.description ?? '',
-    pricingUnit: service?.pricingUnit ?? '',
-    price: service?.price == null ? '' : String(service.price),
-    isAvailable: service?.isAvailable ?? true,
-  }));
+  const invalidId = isEditing && !/^[1-9]\d*$/.test(serviceId);
+  const path = isEditing ? `services/${serviceId}` : 'services';
+  const [values, setValues] = useState(isEditing ? null : {
+    name: '', description: '', pricingUnit: '', price: '', isAvailable: true,
+  });
+  const [loadError, setLoadError] = useState(invalidId ? 'Invalid service ID.' : '');
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const title = isEditing ? 'Edit Service' : 'Create Service';
+
+  useEffect(() => {
+    if (!isEditing || invalidId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    api(path, { signal })
+      .then(setValues)
+      .catch((error) => { if (!signal.aborted) setLoadError(error.message); });
+    return () => controller.abort();
+  }, [isEditing, invalidId, path]);
 
   const updateField = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: '' }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
+    const form = event.currentTarget;
     const validationErrors = validateServiceForm(values);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
-    onSave({
-      ...(service ?? {}),
-      ...values,
-      price: Number(values.price),
-    });
+    setSaving(true);
+    try {
+      await api(path, { method: isEditing ? 'PUT' : 'POST', body: values });
+      if (!form.isConnected) return;
+      window.history.pushState({}, '', '/admin/services');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch (error) {
+      setErrors(error.errors ?? { form: error.message });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (isEditing && !service) {
+  if (!values) {
     return (
       <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
         <a
@@ -49,9 +63,9 @@ export default function ServiceFormPage({
           Back to Services
         </a>
         <section className="mt-5 rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h1 className="text-xl font-semibold">Service not found</h1>
-          <p className="mt-2 text-sm text-muted">
-            No service exists for ID "{serviceId || 'unknown'}".
+          <h1 className="text-xl font-semibold">{title}</h1>
+          <p role={loadError ? 'alert' : 'status'} className="mt-2 text-sm text-muted">
+            {loadError || 'Loading service…'}
           </p>
         </section>
       </main>
@@ -68,9 +82,7 @@ export default function ServiceFormPage({
         aria-label={`${title} form`}
         className="max-w-2xl rounded-xl border border-border bg-surface p-5 shadow-sm"
       >
-        <p className="mb-5 text-sm text-muted">
-          Changes are temporary and will be cleared when you refresh. Nothing is saved to a database.
-        </p>
+        {errors.form && <p role="alert" className="mb-5 text-sm text-red-700">{errors.form}</p>}
         <form noValidate onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="service-name" className="mb-1 block text-sm font-medium text-heading">
@@ -79,6 +91,7 @@ export default function ServiceFormPage({
             <input
               id="service-name"
               type="text"
+              maxLength={100}
               required
               value={values.name}
               onChange={(event) => updateField('name', event.target.value)}
@@ -120,11 +133,9 @@ export default function ServiceFormPage({
             <label htmlFor="service-pricing-unit" className="mb-1 block text-sm font-medium text-heading">
               Pricing Unit
             </label>
-            <input
+            <select
               id="service-pricing-unit"
-              type="text"
               required
-              placeholder="e.g. Per kilogram or Per piece"
               value={values.pricingUnit}
               onChange={(event) => updateField('pricingUnit', event.target.value)}
               aria-invalid={Boolean(errors.pricingUnit)}
@@ -132,7 +143,12 @@ export default function ServiceFormPage({
                 errors.pricingUnit ? 'service-pricing-unit-error' : undefined
               }
               className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-heading outline-none focus:border-brand"
-            />
+            >
+              <option value="">Choose pricing unit</option>
+              {Object.values(pricingUnits).map((unit) => (
+                <option key={unit} value={unit}>{unit}</option>
+              ))}
+            </select>
             {errors.pricingUnit && (
               <p id="service-pricing-unit-error" role="alert" className="mt-1 text-sm text-red-700">
                 {errors.pricingUnit}
@@ -148,6 +164,7 @@ export default function ServiceFormPage({
               id="service-price"
               type="number"
               min="0.01"
+              max="99999999.99"
               step="0.01"
               required
               value={values.price}
@@ -184,9 +201,10 @@ export default function ServiceFormPage({
           <div className="flex items-center gap-3 border-t border-border pt-5">
             <button
               type="submit"
-              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
+              disabled={saving}
+              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90 disabled:opacity-60"
             >
-              {isEditing ? 'Save Changes' : 'Save Service'}
+              {saving ? 'Saving…' : isEditing ? 'Save Changes' : 'Save Service'}
             </button>
             <a
               href="/admin/services"
