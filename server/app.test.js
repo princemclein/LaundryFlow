@@ -50,7 +50,7 @@ function json(method, body) {
 
 test("management routes reject untrusted origins and missing database connections", async (t) => {
   const request = await start(t, null);
-  for (const path of ["/api/staff", "/api/settings", "/api/services"]) {
+  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers"]) {
     assert.equal((await request(path)).status, 503);
     assert.equal((await request(path, { headers: { Origin: "https://example.org" } })).status, 403);
     assert.equal((await request(path, { headers: { "X-Forwarded-For": "192.0.2.1" } })).status, 403);
@@ -64,11 +64,42 @@ test("invalid admin input never reaches the database", async (t) => {
   assert.equal((await request("/api/staff/0", json("PUT", {}))).status, 400);
   assert.equal((await request("/api/staff/1/status", json("PATCH", { isActive: "false" }))).status, 400);
   assert.equal((await request("/api/services/0")).status, 400);
+  assert.equal((await request("/api/customers/0")).status, 400);
+  assert.equal((await request("/api/customers", json("POST", { name: {}, phoneNumber: [] }))).status, 400);
   assert.equal((await request("/api/services", json("POST", { name: [], price: -1 }))).status, 400);
   assert.equal((await request("/api/services/1/availability", json("PATCH", { isAvailable: "true" }))).status, 400);
   assert.equal((await request("/api/settings/business", json("PUT", { shopName: " " }))).status, 400);
   assert.equal((await request("/api/settings/hours", json("PUT", {}))).status, 400);
   assert.equal(pool.query.mock.callCount(), 0);
+});
+
+test("customer saves normalize Philippine mobile numbers and edits target the requested ID", async (t) => {
+  const customer = { id: "8", name: "Ana", phoneNumber: "09175550142" };
+  const pool = { query: t.mock.fn(async () => ({ rows: [customer] })) };
+  const request = await start(t, pool);
+  const input = { name: " Ana ", phoneNumber: "+63 (917) 555-0142" };
+  const created = await request("/api/customers", json("POST", input));
+  assert.equal(created.status, 201);
+  assert.deepEqual(await created.json(), customer);
+  assert.deepEqual(pool.query.mock.calls[0].arguments[1], ["Ana", "09175550142"]);
+  const edited = await request("/api/customers/8", json("PUT", input));
+  assert.equal(edited.status, 200);
+  assert.deepEqual(pool.query.mock.calls[1].arguments[1], ["Ana", "09175550142", "8"]);
+  pool.query.mock.mockImplementation(async () => ({ rows: [] }));
+  assert.equal((await request("/api/customers/8")).status, 404);
+  assert.equal((await request("/api/customers/8", json("PUT", input))).status, 404);
+});
+
+test("customer details scope order history to the selected record", async (t) => {
+  const pool = { query: t.mock.fn(async (sql) => ({
+    rows: sql.includes("tracking_number") ? [{ trackingNumber: "LF-1" }] : [{ id: "9" }],
+  })) };
+  const request = await start(t, pool);
+  const details = await request("/api/customers/9");
+  assert.deepEqual(await details.json(), { id: "9", orders: [{ trackingNumber: "LF-1" }] });
+  assert.deepEqual(pool.query.mock.calls.map(({ arguments: args }) => args[1]), [["9"], ["9"]]);
+  await request("/api/customers?selection=true");
+  assert.doesNotMatch(pool.query.mock.calls[2].arguments[0], /total_paid|orders/);
 });
 
 test("service edits use database units and return numeric prices and display labels", async (t) => {

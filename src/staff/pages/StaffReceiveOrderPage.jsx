@@ -3,6 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { validateCustomerForm } from '../../utils/validateCustomerForm';
 import { useServices } from '../../utils/useServices';
+import { useCustomers } from '../../utils/useCustomers';
+import { api } from '../../utils/api';
 import {
   calculateLineTotal,
   calculateOrderTotal,
@@ -22,16 +24,13 @@ function getQuantityStep(pricingUnit) {
   return 'any';
 }
 
-export default function StaffReceiveOrderPage({
-  customers = [],
-}) {
-  const availableCustomers = customers.filter(
-    (customer) => customer.name && customer.phoneNumber,
-  );
+export default function StaffReceiveOrderPage() {
+  const { data, setData: setCustomers, error: customerError, loading: loadingCustomers } = useCustomers({ selection: true });
+  const availableCustomers = data ?? [];
+  const [registering, setRegistering] = useState(false);
   const { services: availableServices, loading, loadError } = useServices({ availableOnly: true });
-  const [customerMode, setCustomerMode] = useState(
-    availableCustomers.length ? 'existing' : 'new',
-  );
+  const [mode, setCustomerMode] = useState(null);
+  const customerMode = mode ?? (data?.length === 0 ? 'new' : 'existing');
   const [customerId, setCustomerId] = useState('');
   const [newCustomer, setNewCustomer] = useState({ name: '', phoneNumber: '' });
   const [selectedServiceId, setSelectedServiceId] = useState('');
@@ -49,6 +48,25 @@ export default function StaffReceiveOrderPage({
   const remainingBalance = Math.max(0, totalAmount - paidAmount);
   const clearError = (field) => {
     setErrors((current) => ({ ...current, [field]: '' }));
+  };
+
+  const registerCustomer = async () => {
+    if (registering || loadingCustomers) return;
+    const validation = validateCustomerForm(newCustomer);
+    setErrors((current) => ({ ...current, customer: '', name: '', phoneNumber: '', ...validation }));
+    if (Object.keys(validation).length) return;
+    setRegistering(true);
+    try {
+      const saved = await api('customers', { method: 'POST', body: newCustomer });
+      setCustomers((current) => [saved, ...(current ?? [])]);
+      setCustomerId(String(saved.id));
+      setCustomerMode('existing');
+      setNewCustomer({ name: '', phoneNumber: '' });
+    } catch (error) {
+      setErrors((current) => ({ ...current, ...(error.errors ?? { customer: error.message }) }));
+    } finally {
+      setRegistering(false);
+    }
   };
 
   const addItem = () => {
@@ -80,9 +98,7 @@ export default function StaffReceiveOrderPage({
       nextErrors.customer = 'Select an existing customer.';
     }
     if (customerMode === 'new') {
-      const customerErrors = validateCustomerForm(newCustomer);
-      if (customerErrors.name) nextErrors.name = customerErrors.name;
-      if (customerErrors.phoneNumber) nextErrors.phoneNumber = customerErrors.phoneNumber;
+      nextErrors.customer = 'Save the new customer before confirming the order.';
     }
     if (items.length === 0) {
       nextErrors.items = 'Add at least one available service.';
@@ -104,12 +120,8 @@ export default function StaffReceiveOrderPage({
     setConfirmed(true);
   };
 
-  const customerName = customerMode === 'existing'
-    ? selectedCustomer?.name ?? ''
-    : newCustomer.name;
-  const customerPhone = customerMode === 'existing'
-    ? selectedCustomer?.phoneNumber ?? ''
-    : newCustomer.phoneNumber;
+  const customerName = selectedCustomer?.name;
+  const customerPhone = selectedCustomer?.phoneNumber;
 
   return (
     <div className="space-y-6">
@@ -190,6 +202,7 @@ export default function StaffReceiveOrderPage({
                     <input
                       type="radio"
                       name="customer-mode"
+                      disabled={registering}
                       value={value}
                       checked={customerMode === value}
                       onChange={() => {
@@ -228,24 +241,21 @@ export default function StaffReceiveOrderPage({
                         </option>
                       ))}
                     </select>
-                    {errors.customer && (
-                      <p role="alert" className="mt-1 text-sm text-red-700">{errors.customer}</p>
-                    )}
                   </div>
                 ) : (
                   <p className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm text-muted">
-                    No customer records are available. Choose “Register new customer” to
-                    enter customer details for this preview.
+                    {customerError || (loadingCustomers ? 'Loading customers…' : 'No customers registered yet.')}
                   </p>
                 )
               ) : (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <fieldset disabled={registering} className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="new-customer-name" className="mb-1 block text-sm font-medium text-heading">
                       Customer name
                     </label>
                     <input
                       id="new-customer-name"
+                      maxLength={150}
                       autoComplete="name"
                       value={newCustomer.name}
                       onChange={(event) => {
@@ -284,7 +294,18 @@ export default function StaffReceiveOrderPage({
                       </p>
                     )}
                   </div>
-                </div>
+                  <button
+                    type="button"
+                    onClick={registerCustomer}
+                    disabled={loadingCustomers || registering}
+                    className="min-h-11 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand disabled:opacity-60 sm:justify-self-start"
+                  >
+                    {registering ? 'Saving…' : 'Save Customer'}
+                  </button>
+                </fieldset>
+              )}
+              {errors.customer && (
+                <p role="alert" className="mt-2 text-sm text-red-700">{errors.customer}</p>
               )}
               {customerMode === 'existing' && selectedCustomer && (
                 <p className="mt-3 text-sm text-muted">
@@ -499,7 +520,7 @@ export default function StaffReceiveOrderPage({
                 </a>
               </div>
               <p className="mt-3 text-xs text-muted">
-                Confirmation is a preview only. No customer, order, or payment is saved.
+                Saving a customer registers them immediately. Order confirmation only previews the order and payment.
               </p>
             </section>
           </aside>

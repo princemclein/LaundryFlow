@@ -1,5 +1,6 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
+import { customerAmount, customerDate, useCustomers } from '../../utils/useCustomers';
 
 function DetailItem({ label, value }) {
   return (
@@ -10,20 +11,8 @@ function DetailItem({ label, value }) {
   );
 }
 
-export default function CustomerDetailsPage({
-  customerId,
-  customers = [],
-  orders = [],
-}) {
-  const customer = customers.find(
-    (item) => item.id != null && String(item.id) === customerId,
-  );
-  const customerOrders = customer && customer.id != null
-    ? orders.filter(
-      (order) => order.customerId != null
-        && String(order.customerId) === String(customer.id),
-    )
-    : [];
+export default function CustomerDetailsPage({ customerId }) {
+  const { data: customer, error } = useCustomers({ id: customerId });
 
   if (!customer) {
     return (
@@ -36,9 +25,9 @@ export default function CustomerDetailsPage({
           Back to Customers
         </a>
         <section className="mt-5 rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h1 className="text-xl font-semibold">Customer not found</h1>
-          <p className="mt-2 text-sm text-muted">
-            No customer exists for ID "{customerId || 'unknown'}".
+          <h1 className="text-xl font-semibold">Customer Details</h1>
+          <p role={error ? 'alert' : 'status'} className="mt-2 text-sm text-muted">
+            {error || 'Loading customer…'}
           </p>
         </section>
       </main>
@@ -75,9 +64,9 @@ export default function CustomerDetailsPage({
         <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <DetailItem label="Customer Name" value={customer.name} />
           <DetailItem label="Phone Number" value={customer.phoneNumber} />
-          <DetailItem label="Date Registered" value={customer.dateRegistered} />
+          <DetailItem label="Date Registered" value={customerDate(customer.dateRegistered)} />
           <DetailItem label="Total Orders" value={customer.totalOrders} />
-          <DetailItem label="Total Spent" value={customer.totalSpent} />
+          <DetailItem label="Total Spent" value={customerAmount(customer.totalSpent)} />
         </dl>
       </section>
 
@@ -99,37 +88,27 @@ export default function CustomerDetailsPage({
                 <th scope="col" className="px-5 py-3 font-medium">Services</th>
                 <th scope="col" className="px-5 py-3 font-medium">Total Amount</th>
                 <th scope="col" className="px-5 py-3 font-medium">Order Status</th>
-                <th scope="col" className="px-5 py-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {customerOrders.length === 0 ? (
+              {customer.orders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
+                  <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
                     No orders are available for this customer.
                   </td>
                 </tr>
               ) : (
-                customerOrders.map((order) => (
+                customer.orders.map((order) => (
                   <tr key={order.trackingNumber} className="border-t border-border">
                     <td className="px-5 py-4 font-medium text-heading">{order.trackingNumber}</td>
                     <td data-label="Order date" className="px-5 py-4 text-muted">
-                      {order.dateReceived ?? order.orderDate ?? 'Not available'}
+                      {customerDate(order.dateReceived)}
                     </td>
                     <td data-label="Services" className="px-5 py-4 text-heading">
-                      {order.services?.map((service) => service.name).join(', ') || 'Not available'}
+                      {order.services || 'Not available'}
                     </td>
-                    <td data-label="Total amount" className="px-5 py-4 font-medium text-heading">{order.totalAmount}</td>
+                    <td data-label="Total amount" className="px-5 py-4 font-medium text-heading">{customerAmount(order.totalAmount)}</td>
                     <td data-label="Order status" className="px-5 py-4 text-heading">{order.orderStatus}</td>
-                    <td className="record-actions px-5 py-4">
-                      <a
-                        href={`/admin/orders/${encodeURIComponent(order.trackingNumber)}`}
-                        className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
-                        aria-label={`View order ${order.trackingNumber}`}
-                      >
-                        View Order
-                      </a>
-                    </td>
                   </tr>
                 ))
               )}

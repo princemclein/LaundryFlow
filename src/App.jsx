@@ -19,7 +19,6 @@ import StaffPage from './admin/pages/Staff';
 import SettingsPage from './admin/pages/Settings';
 import CustomerTrackingPage from './customer/pages/CustomerTracking';
 import StaffLayout from './staff/layouts/StaffLayout';
-import { mockCustomers } from './data/mockCustomers';
 import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
@@ -40,11 +39,9 @@ const orderStatuses = [
 ];
 
 export default function App({
-  customers,
   payments = [],
   staffOrders = [],
 }) {
-  const adminCustomers = customers ?? mockCustomers;
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
@@ -120,7 +117,6 @@ export default function App({
           orderId={route.orderId}
           orders={staffOrderRecords}
           onUpdateOrder={setStaffOrderRecords}
-          customers={customers ?? []}
         />
       </div>
     );
@@ -168,19 +164,14 @@ export default function App({
           serviceId={route.serviceId}
         />
       ) : route.page === 'customers' ? (
-        <CustomersPage customers={adminCustomers} />
+        <CustomersPage />
       ) : route.page === 'customer-details' ? (
-        <CustomerDetailsPage
-          customerId={route.customerId}
-          customers={adminCustomers}
-          orders={orders}
-        />
+        <CustomerDetailsPage key={route.customerId} customerId={route.customerId} />
       ) : route.page === 'customer-form' ? (
         <CustomerFormPage
           key={`${route.mode}:${route.customerId ?? ''}`}
           mode={route.mode}
           customerId={route.customerId}
-          customers={adminCustomers}
         />
       ) : route.page === 'order-details' ? (
         <OrderDetailsPage

@@ -1,36 +1,50 @@
 import { useState } from 'react';
 import { validateCustomerForm } from '../../utils/validateCustomerForm';
+import { api } from '../../utils/api';
+import { useCustomers } from '../../utils/useCustomers';
 
 export default function CustomerFormPage({
-  customers = [],
   customerId,
   mode = 'create',
 }) {
   const isEditing = mode === 'edit';
-  const customer = isEditing
-    ? customers.find((item) => String(item.id) === customerId)
-    : null;
-  const [values, setValues] = useState(() => ({
+  const { data: customer, error } = useCustomers({ id: isEditing ? customerId : null });
+  const [draft, setValues] = useState(null);
+  const values = draft ?? {
     name: customer?.name ?? '',
     phoneNumber: customer?.phoneNumber ?? '',
-  }));
+  };
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
   const cancelHref = isEditing && customer
     ? `/admin/customers/${encodeURIComponent(customer.id)}`
     : '/admin/customers';
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
+    const form = event.currentTarget;
     const validationErrors = validateCustomerForm(values);
     setErrors(validationErrors);
     setStatusMessage('');
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    setStatusMessage(
-      'Saving is not connected yet. No customer changes were saved.',
-    );
+    setSaving(true);
+    try {
+      const saved = await api(isEditing ? `customers/${customerId}` : 'customers', {
+        method: isEditing ? 'PUT' : 'POST', body: values,
+      });
+      if (!form.isConnected) return;
+      window.history.pushState({}, '', `/admin/customers/${saved.id}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch (err) {
+      if (err.errors) setErrors(err.errors);
+      else setStatusMessage(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (isEditing && !customer) {
@@ -43,9 +57,9 @@ export default function CustomerFormPage({
           Back to Customers
         </a>
         <section className="mt-5 rounded-xl border border-border bg-surface px-5 py-16 text-center shadow-sm">
-          <h1 className="text-xl font-semibold">Customer not found</h1>
-          <p className="mt-2 text-sm text-muted">
-            No customer exists for ID "{customerId || 'unknown'}".
+          <h1 className="text-xl font-semibold">Edit Customer</h1>
+          <p role={error ? 'alert' : 'status'} className="mt-2 text-sm text-muted">
+            {error || 'Loading customer…'}
           </p>
         </section>
       </main>
@@ -74,12 +88,13 @@ export default function CustomerFormPage({
             </label>
             <input
               id="customer-name"
+              maxLength={150}
               name="name"
               type="text"
               required
               value={values.name}
               onChange={(event) => {
-                setValues((current) => ({ ...current, name: event.target.value }));
+                setValues({ ...values, name: event.target.value });
                 setErrors((current) => ({ ...current, name: '' }));
                 setStatusMessage('');
               }}
@@ -109,10 +124,7 @@ export default function CustomerFormPage({
               required
               value={values.phoneNumber}
               onChange={(event) => {
-                setValues((current) => ({
-                  ...current,
-                  phoneNumber: event.target.value,
-                }));
+                setValues({ ...values, phoneNumber: event.target.value });
                 setErrors((current) => ({ ...current, phoneNumber: '' }));
                 setStatusMessage('');
               }}
@@ -130,7 +142,7 @@ export default function CustomerFormPage({
           </div>
 
           {statusMessage && (
-            <p role="status" className="text-sm text-muted">
+            <p role="alert" className="text-sm text-red-700">
               {statusMessage}
             </p>
           )}
@@ -138,9 +150,10 @@ export default function CustomerFormPage({
           <div className="flex items-center gap-3 border-t border-border pt-5">
             <button
               type="submit"
+              disabled={saving}
               className="rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors hover:bg-brand/90"
             >
-              {isEditing ? 'Save Changes' : 'Save Customer'}
+              {saving ? 'Saving…' : isEditing ? 'Save Changes' : 'Save Customer'}
             </button>
             <a
               href={cancelHref}

@@ -3,15 +3,20 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { getPageItems } from '../../utils/pagination';
 import Pagination from '../../common/components/Pagination';
+import { customerAmount, customerDate, useCustomers } from '../../utils/useCustomers';
+import { normalizePhone } from '../../utils/validateCustomerForm';
 
-export default function CustomersPage({ customers = [] }) {
+export default function CustomersPage() {
+  const { data, loading, error } = useCustomers();
+  const customers = data ?? [];
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const query = searchQuery.trim().toLowerCase();
+  const phone = normalizePhone(query);
   const filteredCustomers = customers.filter((customer) =>
     customer.name.toLowerCase().includes(query)
-    || customer.phoneNumber.toLowerCase().includes(query),
+    || (phone && normalizePhone(customer.phoneNumber).includes(phone)),
   );
   const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -90,7 +95,8 @@ export default function CustomersPage({ customers = [] }) {
               {customers.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
-                    Customer records will appear here once connected.
+                    {error ? <span role="alert">{error}</span>
+                      : loading ? 'Loading customers…' : 'No customers registered yet.'}
                   </td>
                 </tr>
               ) : filteredCustomers.length === 0 ? (
@@ -105,8 +111,8 @@ export default function CustomersPage({ customers = [] }) {
                     <td className="px-5 py-4 font-medium text-heading">{customer.name}</td>
                     <td className="record-subtitle px-5 py-4 text-heading">{customer.phoneNumber}</td>
                     <td data-label="Total orders" className="px-5 py-4 text-heading">{customer.totalOrders}</td>
-                    <td data-label="Total spent" className="px-5 py-4 text-heading">{customer.totalSpent}</td>
-                    <td data-label="Registered" className="px-5 py-4 text-muted">{customer.dateRegistered}</td>
+                    <td data-label="Total spent" className="px-5 py-4 text-heading">{customerAmount(customer.totalSpent)}</td>
+                    <td data-label="Registered" className="px-5 py-4 text-muted">{customerDate(customer.dateRegistered)}</td>
                     <td className="record-actions px-5 py-4">
                       <a
                         href={`/admin/customers/${encodeURIComponent(customer.id)}`}

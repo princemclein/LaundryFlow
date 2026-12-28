@@ -47,7 +47,6 @@ export default function StaffLayout({
   orderId,
   orders = [],
   onUpdateOrder,
-  customers = [],
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const details = pageDetails[page] ?? pageDetails['staff-dashboard'];
@@ -151,7 +150,7 @@ export default function StaffLayout({
         ) : page === 'staff-orders' ? (
           <StaffOrdersPage orders={orders} />
         ) : page === 'staff-order-new' ? (
-          <StaffReceiveOrderPage customers={customers} />
+          <StaffReceiveOrderPage />
         ) : page === 'staff-order-details' ? (
           <StaffOrderDetailsPage
             key={orderId}

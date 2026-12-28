@@ -16,13 +16,15 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 - `GET /api/health/db` returns 200 when the database check succeeds or 503 if setup is missing or unavailable.
 - `GET /api/orders` and `POST /api/orders` still use demo data. They do not read or save real orders.
 
-## Staff, services and shop settings
+## Staff, customers, services and shop settings
 
 Run the frontend with `npm run dev` from the repository root. The frontend uses `http://localhost:5000` by default. Set `VITE_API_URL` to change the API origin. Keep `CLIENT_ORIGIN` in the server environment aligned with the frontend URL.
 
 Management routes are for direct local development. Staff status is a record field only. There is no sign-in or access control by account yet. Keep the API off public networks and reverse proxies until admin authorization is in place.
 
 - `GET /api/staff` lists staff. `POST /api/staff` and `PUT /api/staff/:id` accept `name` and `email`. Use `PATCH /api/staff/:id/status` with a boolean `isActive` to change status without deleting history.
+- `GET /api/customers` includes order counts and payments received. `GET /api/customers/:id` adds the customer's order history. Receive Order uses `GET /api/customers?selection=true` for names, IDs and phone numbers only.
+- `POST /api/customers` and `PUT /api/customers/:id` accept `name` and `phoneNumber`. Philippine mobile numbers are stored in local `09` format. Staff can save a customer independently of the order preview.
 - `GET /api/services` lists all services. Receive Order uses `GET /api/services?available=true`. Fetch a single service with `GET /api/services/:id`.
 - `POST /api/services` and `PUT /api/services/:id` accept `name`, `description`, `price`, `pricingUnit` (`Per kilogram`, `Per piece`, or `Per load`) and optional boolean `isAvailable`. Use `PATCH /api/services/:id/availability` with `isAvailable` to change availability alone.
 - `GET /api/settings` returns the shop or `null` on first use. Save the business details and optional pickup text with `PUT /api/settings/business` before saving the seven-day schedule with `PUT /api/settings/hours`.
