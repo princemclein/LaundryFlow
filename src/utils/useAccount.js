@@ -1,76 +1,88 @@
 import { useEffect, useState } from 'react';
-import { api, getAuth } from './api';
+import { api, getAuth } from './api.js';
+
+export async function signInWithPassword(client, email, password) {
+  const { data, error } = await client.signInWithPassword({ email: email.trim(), password });
+  if (error && (!error.status || error.status >= 500)) {
+    throw new Error('Could not reach the sign-in service. Check your connection and try again.');
+  }
+  if (error || !data?.session?.access_token) {
+    throw new Error('Sign-in failed. Check your email and password and try again.');
+  }
+  return data.session.access_token;
+}
 
 export function useAccount(isPublic) {
   const [account, setAccount] = useState();
   const [message, setMessage] = useState('');
 
+  const [auth, setAuth] = useState(null);
+  const [token, setToken] = useState(null);
+
   useEffect(() => {
-    if (isPublic) return;
-    let subscription;
-    let pending;
+    if (isPublic || auth) return;
     let disposed = false;
-    let scheduled;
-
-    async function check() {
-      if (disposed) return;
-      pending?.abort();
-      pending = new AbortController();
-      const { signal } = pending;
-      try {
-        const profile = await api('session', { signal });
-        if (!signal.aborted) setAccount(profile);
-      } catch (error) {
-        if (signal.aborted) return;
-        setAccount(null);
-        setMessage(error.message);
-      }
-    }
-
-    function expire(event) {
-      pending?.abort();
-      clearTimeout(scheduled);
-      setAccount(null);
-      setMessage(event.detail);
-      getAuth().then((auth) => auth.signOut({ scope: 'local' }));
-    }
-
-    getAuth().then((auth) => {
-      if (disposed) return;
-      subscription = auth.onAuthStateChange((event, session) => {
-        pending?.abort();
-        clearTimeout(scheduled);
-        if (!session) setAccount(null);
-        else {
-          if (event === 'INITIAL_SESSION') setAccount(undefined);
-          scheduled = setTimeout(check, 0);
-        }
-      }).data.subscription;
+    getAuth().then((client) => {
+      if (!disposed) setAuth(client);
     }).catch((error) => {
       if (disposed) return;
       setAccount(null);
       setMessage(error.message);
     });
+    return () => { disposed = true; };
+  }, [isPublic, auth]);
+
+  useEffect(() => {
+    if (isPublic || !auth) return;
+    const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
+      setToken(session?.access_token ?? null);
+      if (!session) {
+        if (event === 'SIGNED_OUT' && window.location.pathname === '/change-password') {
+          setMessage('Sign in again to continue.');
+        }
+        setAccount(null);
+      }
+    });
+
+    function expire(event) {
+      setToken(null);
+      setAccount(null);
+      setMessage(event.detail);
+      auth.signOut({ scope: 'local' });
+    }
     window.addEventListener('session-expired', expire);
     return () => {
-      disposed = true;
-      clearTimeout(scheduled);
-      pending?.abort();
-      subscription?.unsubscribe();
+      subscription.unsubscribe();
       window.removeEventListener('session-expired', expire);
     };
-  }, [isPublic]);
+  }, [auth, isPublic]);
+
+  useEffect(() => {
+    if (isPublic || !auth || !token) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    api('session', { accessToken: token, signal }).then((profile) => {
+      if (!controller.signal.aborted) setAccount(profile);
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      setAccount(null);
+      setToken(null);
+      setMessage(signal.aborted ? 'Checking access timed out. Please try again.' : error.message);
+      if (error.status === 401) auth.signOut({ scope: 'local' });
+    });
+    return () => controller.abort();
+  }, [auth, token, isPublic]);
 
   async function signIn(email, password) {
     setMessage('');
-    const auth = await getAuth();
-    const { error } = await auth.signInWithPassword({ email: email.trim(), password });
-    if (error) throw new Error('Sign-in failed. Check your email and password and try again.');
-    // The auth listener verifies the shop role before mounting a workspace.
+    const client = auth ?? await getAuth();
+    const accessToken = await signInWithPassword(client, email, password);
+    // The initial config request may have failed before the listener was attached.
+    setAuth(client);
+    setToken(accessToken);
   }
 
   async function signOut() {
-    const auth = await getAuth();
     const { error } = await auth.signOut({ scope: 'local' });
     if (error) {
       window.alert('Logout failed. Check your connection and try again.');
@@ -82,5 +94,6 @@ export function useAccount(isPublic) {
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
-  return { account, message, signIn, signOut };
+  const checkingAccess = account === null && token;
+  return { account: checkingAccess ? undefined : account, message, signIn, signOut };
 }
