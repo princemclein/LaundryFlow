@@ -88,12 +88,13 @@ export default function CustomerDetailsPage({ customerId }) {
                 <th scope="col" className="px-5 py-3 font-medium">Services</th>
                 <th scope="col" className="px-5 py-3 font-medium">Total Amount</th>
                 <th scope="col" className="px-5 py-3 font-medium">Order Status</th>
+                <th scope="col" className="px-5 py-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {customer.orders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-sm text-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">
                     No orders are available for this customer.
                   </td>
                 </tr>
@@ -109,6 +110,15 @@ export default function CustomerDetailsPage({ customerId }) {
                     </td>
                     <td data-label="Total amount" className="px-5 py-4 font-medium text-heading">{customerAmount(order.totalAmount)}</td>
                     <td data-label="Order status" className="px-5 py-4 text-heading">{order.orderStatus}</td>
+                    <td className="record-actions px-5 py-4">
+                      <a
+                        href={`/admin/orders/${encodeURIComponent(order.trackingNumber)}`}
+                        className="inline-block rounded-lg border border-border px-3 py-2 text-xs font-medium text-brand transition-colors hover:bg-background"
+                        aria-label={`View order ${order.trackingNumber}`}
+                      >
+                        View Order
+                      </a>
+                    </td>
                   </tr>
                 ))
               )}
