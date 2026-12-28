@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faBars,
+  faKey,
   faClipboardList,
   faGaugeHigh,
   faPlus,
@@ -123,6 +124,11 @@ export default function StaffLayout({
                 <p className="truncate text-xs text-muted">Staff account</p>
               </div>
             </div>
+            <a href="/change-password" onClick={closeMobileMenu}
+              className="mt-3 flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-background hover:text-heading">
+              <FontAwesomeIcon icon={faKey} aria-hidden="true" className="mr-3 w-4" />
+              Change password
+            </a>
             <button
               type="button"
               onClick={onLogout}
