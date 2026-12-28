@@ -112,9 +112,23 @@ export default function StaffPage() {
         setPage(1);
       }
       closeForm();
-      setNotice(editing ? 'Staff details updated.' : 'Staff member added.');
+      setNotice(editing ? 'Staff details updated.' : 'Staff member added. Select Invite to send a setup link.');
     } catch (error) {
       setErrors(error.errors ?? { form: error.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const invite = async (member) => {
+    if (saving || !window.confirm(`Send a staff invitation to ${member.email}?`)) return;
+    setSaving(true);
+    setNotice('');
+    try {
+      replaceMember(await api(`staff/${member.id}/invite`, { method: 'POST' }));
+      setNotice(`Invitation sent to ${member.email}.`);
+    } catch (error) {
+      setNotice(error.message);
     } finally {
       setSaving(false);
     }
@@ -148,7 +162,7 @@ export default function StaffPage() {
         <div>
           <h1 className="text-2xl font-semibold">Staff Management</h1>
           <p className="mt-1 text-sm text-muted">
-            Active staff can sign in with a confirmed Supabase account using the same email address.
+            Add a staff member, then send an invitation to set up their sign-in.
           </p>
         </div>
         <button
@@ -270,7 +284,14 @@ export default function StaffPage() {
                     </td>
                     <td data-label="Date added" className="px-5 py-4 text-muted">{formatDateAdded(member.dateAdded)}</td>
                     <td className="record-actions px-5 py-4">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {member.status === 'Active' && member.email && !member.confirmed && (
+                          <button type="button" disabled={saving} onClick={() => invite(member)}
+                            aria-label={`Invite ${member.name}`}
+                            className="rounded-lg bg-brand px-3 py-2 text-xs font-medium text-on-brand disabled:opacity-60">
+                            {member.linked ? 'Resend invite' : 'Invite'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEditForm(member)}
@@ -362,7 +383,7 @@ export default function StaffPage() {
                 </label>
                 <input
                   id="staff-email"
-                  disabled={saving}
+                  disabled={saving || staff.some((member) => member.id === editingStaffId && member.linked)}
                   maxLength={255}
                   type="email"
                   autoComplete="email"
