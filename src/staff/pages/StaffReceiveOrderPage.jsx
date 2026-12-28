@@ -1,6 +1,6 @@
 import TrackingCode from '../../common/components/TrackingCode';
 import { pricingUnits } from '../../utils/validateServiceForm';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { validateCustomerForm } from '../../utils/validateCustomerForm';
@@ -26,7 +26,7 @@ function getQuantityStep(pricingUnit) {
   return 'any';
 }
 
-export default function StaffReceiveOrderPage() {
+export default function StaffReceiveOrderPage({ receiver }) {
   const { data, setData: setCustomers, error: customerError, loading: loadingCustomers } = useCustomers({ selection: true });
   const availableCustomers = data ?? [];
   const [registering, setRegistering] = useState(false);
@@ -42,19 +42,7 @@ export default function StaffReceiveOrderPage() {
   const [errors, setErrors] = useState({});
   const [confirmed, setConfirmed] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [staff, setStaff] = useState(null);
-  const [staffId, setStaffId] = useState('');
-  const [staffError, setStaffError] = useState('');
   const [estimatedCompletion, setEstimatedCompletion] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    api('staff?selection=true', { signal })
-      .then(setStaff)
-      .catch((err) => { if (!signal.aborted) setStaffError(err.message); });
-    return () => controller.abort();
-  }, []);
 
   const selectedCustomer = availableCustomers.find(
     (customer) => String(customer.id) === customerId,
@@ -111,7 +99,6 @@ export default function StaffReceiveOrderPage() {
     event.preventDefault();
     if (saving || registering) return;
     const nextErrors = {};
-    if (!staffId) nextErrors.staff = 'Choose the staff member receiving the order.';
     if (customerMode === 'existing' && !selectedCustomer) {
       nextErrors.customer = 'Select an existing customer.';
     }
@@ -140,7 +127,7 @@ export default function StaffReceiveOrderPage() {
       const saved = await api('orders', {
         method: 'POST',
         body: {
-          staffId, customerId, estimatedCompletion: estimatedCompletion || null,
+          customerId, estimatedCompletion: estimatedCompletion || null,
           amountPaid: paidAmount, paymentMethod,
           items: items.map(({ service, quantity }) => ({
             serviceId: service.id, quantity, price: service.price,
@@ -540,17 +527,7 @@ export default function StaffReceiveOrderPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                <label className="block text-sm font-medium" htmlFor="receiving-staff">Received by</label>
-                <select id="receiving-staff" value={staffId} className={fieldClassName}
-                  onChange={(event) => { setStaffId(event.target.value); clearError('staff'); }}>
-                  <option value="">{staff ? 'Choose staff member' : 'Loading staff…'}</option>
-                  {staff?.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-                </select>
-                {(staffError || errors.staff || staff?.length === 0) && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {staffError || (staff?.length === 0 ? 'Ask an admin to activate a staff member.' : errors.staff)}
-                  </p>
-                )}
+                <p className="text-sm text-muted">Received by <strong className="text-heading">{receiver}</strong></p>
                 <label className="block text-sm font-medium" htmlFor="estimated-completion">Estimated completion (optional)</label>
                 <input type="date" id="estimated-completion" className={fieldClassName}
                   value={estimatedCompletion} onChange={(event) => setEstimatedCompletion(event.target.value)} />
