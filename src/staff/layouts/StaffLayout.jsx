@@ -33,7 +33,7 @@ const pageDetails = {
   },
   'staff-order-details': {
     title: 'Order Details',
-    description: 'Order details will be available when order data is connected.',
+    description: 'Review payments, update progress and manage pickup.',
   },
   'staff-order-new': {
     title: 'Receive New Order',
@@ -45,8 +45,6 @@ export default function StaffLayout({
   page,
   theme,
   orderId,
-  orders = [],
-  onUpdateOrder,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const details = pageDetails[page] ?? pageDetails['staff-dashboard'];
@@ -148,15 +146,13 @@ export default function StaffLayout({
         {page === 'staff-dashboard' ? (
           <StaffDashboard />
         ) : page === 'staff-orders' ? (
-          <StaffOrdersPage orders={orders} />
+          <StaffOrdersPage />
         ) : page === 'staff-order-new' ? (
           <StaffReceiveOrderPage />
         ) : page === 'staff-order-details' ? (
           <StaffOrderDetailsPage
             key={orderId}
             orderId={orderId}
-            orders={orders}
-            onUpdateOrder={onUpdateOrder}
           />
         ) : (
           <section
