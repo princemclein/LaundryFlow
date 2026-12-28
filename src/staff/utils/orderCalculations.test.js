@@ -31,3 +31,11 @@ test('requires whole quantities for piece and load services', () => {
   assert.equal(isValidOrderQuantity('2', 'Load'), true);
   assert.equal(isValidOrderQuantity('0', 'Kilogram'), false);
 });
+
+test('rounds fractional kilograms like the database and rejects excess precision', () => {
+  assert.equal(calculateLineTotal(10.05, 0.1), 1.01);
+  assert.equal(isValidOrderQuantity('0.125', 'per_kg'), true);
+  assert.equal(isValidOrderQuantity('0.1255', 'per_kg'), false);
+  assert.equal(isValidOrderQuantity('1.5', 'per_piece'), false);
+  assert.equal(isValidOrderQuantity(true, 'per_kg'), false);
+});
