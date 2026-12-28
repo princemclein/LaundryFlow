@@ -14,7 +14,13 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 
 - `GET /api/health` checks the Express process.
 - `GET /api/health/db` returns 200 when the database check succeeds or 503 if setup is missing or unavailable.
-- `GET /api/orders` and `POST /api/orders` still use demo data. They do not read or save real orders.
+## Orders and tracking
+
+- `GET /api/orders` lists orders. `GET /api/orders/:number` includes services, payments and status history. These routes use the same local access checks as other management routes.
+- `POST /api/orders` takes `customerId`, `staffId`, and `items` with `serviceId`, `quantity`, displayed `price` and pricing `unit` (the database enum). Optional fields are `estimatedCompletion` (YYYY-MM-DD in Manila), `amountPaid` and `paymentMethod` (Cash or GCash). The server checks current rates and saves the order in one transaction.
+- `POST /api/orders/:number/payments` takes `amount` and `method`. `PATCH /api/orders/:number/status` takes `status` and requires `confirmBalance: true` for release with money due. Both require `previousStatus` and `balance` from the latest order details.
+- `GET /api/tracking/:number` returns progress, dates and amounts without names, contact details or transaction records. QR codes use the frontend origin. A localhost QR link works only on the development machine.
+- Staff select the receiver at intake. Until sign-in is integrated, subsequent status history has no verified actor.
 
 ## Staff, customers, services and shop settings
 
