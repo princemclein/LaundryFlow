@@ -1,4 +1,27 @@
-export function RecentActivitySection({ fullPage = false }) {
+import { useAnalytics, peso, manilaTime } from '../../utils/useAnalytics';
+
+export function ActivityList({ activity, base = '/admin/orders' }) {
+  if (!activity.length) return <p className="px-5 py-12 text-center text-sm text-muted">No recent activity.</p>;
+  return (
+    <ul className="divide-y divide-border">
+      {activity.map((event, index) => (
+        <li key={index} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm">
+          <div>
+            <a className="wrap-anywhere font-medium text-brand hover:underline"
+              href={`${base}/${encodeURIComponent(event.trackingNumber)}`}>
+              {event.trackingNumber}
+            </a>
+            <p className="mt-1">{event.amount != null ? `Payment received · ${peso(event.amount)}`
+              : event.status === 'Received' ? 'Order received' : `Status updated · ${event.status}`}</p>
+          </div>
+          <time dateTime={event.occurredAt} className="text-xs text-muted">{manilaTime(event.occurredAt)}</time>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function RecentActivitySection({ fullPage = false, activity }) {
   const Heading = fullPage ? 'h1' : 'h2';
 
   return (
@@ -27,14 +50,13 @@ export function RecentActivitySection({ fullPage = false }) {
           </a>
         )}
       </div>
-      <p className="px-5 py-12 text-center text-sm text-muted">
-        Activity updates will appear here.
-      </p>
+      <ActivityList activity={activity} />
     </section>
   );
 }
 
 export default function RecentActivityPage() {
+  const { data, error } = useAnalytics('dashboard?view=activity');
   return (
     <main className="min-w-0 flex-1 p-5 lg:ml-64 lg:h-screen lg:overflow-y-auto md:p-8">
       <a
@@ -43,7 +65,9 @@ export default function RecentActivityPage() {
       >
         Back to dashboard
       </a>
-      <RecentActivitySection fullPage />
+      {data ? <RecentActivitySection fullPage activity={data.activity} /> : (
+        <p className="mt-5" role={error ? 'alert' : 'status'}>{error || 'Loading activity…'}</p>
+      )}
     </main>
   );
 }
