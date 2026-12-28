@@ -1,3 +1,4 @@
+import PasswordPage from './common/components/PasswordPage';
 import Login from './common/components/Login';
 import { useAccount } from './utils/useAccount';
 import { useAnalytics, peso } from './utils/useAnalytics';
@@ -83,8 +84,13 @@ export default function App() {
 
   const isPublicTracking = route.page === 'tracking';
   const isStaffPage = route.page.startsWith('staff-');
-  const { account, message, signIn, signOut } = useAccount(isPublicTracking);
-  const redirect = account && !isPublicTracking && (
+  const emailPage = route.page === 'set-password' || route.page === 'forgot-password';
+  const passwordPage = emailPage || route.page === 'change-password';
+  const { account, message, signIn, signOut } = useAccount(isPublicTracking || emailPage);
+  useEffect(() => {
+    if (route.page === 'set-password') window.history.replaceState({}, '', '/set-password');
+  }, [route]);
+  const redirect = account && !isPublicTracking && !passwordPage && (
     window.location.pathname === '/login' || isStaffPage !== (account.role === 'staff')
   );
   useEffect(() => {
@@ -94,12 +100,16 @@ export default function App() {
   }, [redirect, account]);
 
   useEffect(() => {
-    document.title = isPublicTracking
+    document.title = passwordPage ? 'Password | LaundryFlow' : isPublicTracking
       ? 'Track Your Order | LaundryFlow'
       : !account ? 'Sign in | LaundryFlow' : isStaffPage
         ? 'LaundryFlow Staff'
         : 'Laundry Flow | Admin Dashboard';
-  }, [isPublicTracking, isStaffPage, account]);
+  }, [isPublicTracking, isStaffPage, account, passwordPage]);
+
+  if (emailPage || (passwordPage && account)) {
+    return <PasswordPage key={route.page} route={route} theme={theme} account={account} />;
+  }
 
   if (!isPublicTracking && (account === undefined || redirect)) {
     return <main role="status" className="min-h-screen bg-background p-8 text-center text-muted">Checking access…</main>;
