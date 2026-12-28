@@ -11,9 +11,9 @@ test('only ready orders show pickup instructions with the remaining balance', as
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   t.after(() => vite.close());
-  const { default: Tracking } = await vite.ssrLoadModule('/src/customer/pages/CustomerTracking.jsx');
+  const { TrackingView: Tracking } = await vite.ssrLoadModule('/src/customer/pages/CustomerTracking.jsx');
   const render = (order) => renderToStaticMarkup(createElement(Tracking, {
-    orders: [order],
+    order,
     trackingNumber: order.trackingNumber,
   }));
 
@@ -22,7 +22,7 @@ test('only ready orders show pickup instructions with the remaining balance', as
   }
 
   const ready = { ...mockOrders[0], orderStatus: 'Ready for Pickup', totalAmountValue: 500 };
-  assert.match(render({ ...ready, paymentRecords: [] }), /₱500\.00.*at pickup/);
-  assert.match(render({ ...ready, paymentRecords: [{ amount: 200 }] }), /₱300\.00.*at pickup/);
-  assert.match(render({ ...ready, paymentRecords: [{ amount: 500 }] }), /No payment is due/);
+  assert.match(render({ ...ready, outstandingBalance: 500 }), /₱500\.00.*at pickup/);
+  assert.match(render({ ...ready, outstandingBalance: 300 }), /₱300\.00.*at pickup/);
+  assert.match(render({ ...ready, outstandingBalance: 0 }), /No payment is due/);
 });
