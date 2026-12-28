@@ -17,13 +17,36 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 
 ## Admin and staff sign-in
 
+Fresh installs use `database/laundryflow_schema.sql`. For databases created before staff invitations, apply `database/staff_auth.sql` once. It adds a unique Auth user ID and an invitation timestamp. It leaves existing staff unlinked. If an existing installation has Auth accounts, verify each staff identity and link its UUID before switching over. An email match alone grants no access.
+
 1. In Supabase, open **Settings → API Keys**. Put the existing `sb_publishable_...` key in `server/.env` as `SUPABASE_PUBLISHABLE_KEY`. The API derives the project URL from the standard session pooler URI. For other connections, set `SUPABASE_URL=https://<project-ref>.supabase.co`. Restart the API.
 2. Under **Authentication → Users**, create the shop owner's email/password account. Verify the email and copy the user UUID. Keep passwords out of source files and terminal commands.
 3. From the repository root, run `node server/first-admin.js <user-uuid> "Owner Name"` with the actual UUID and name. This links a confirmed user only if the admins table is empty.
-4. Run `npm ci` and `npm run dev` in the frontend project, then open [Sign in](http://localhost:5173/login). An admin can add active staff records under Staff Management. Each staff member needs a confirmed Supabase Auth user with the matching email. Check email ownership before granting access. Changing the record's email transfers access to the matching account.
+4. Run `npm ci` and `npm run dev` in the frontend project, then open [Sign in](http://localhost:5173/login). Under Staff Management, add the staff record, verify the recipient and select **Invite**. The server binds the returned Supabase UUID to the record. Linked email addresses are locked. An expired invitation can be resent after a minute if the account remains unconfirmed.
 5. Signing out ends the current session. Deactivating a staff record blocks subsequent API requests. The public tracking page remains accessible at `/track`.
 
-The API checks the bearer token with Supabase Auth and looks up the session, confirmed identity and role in PostgreSQL. The server connection needs read access to `auth.users` and `auth.sessions`. The public configuration endpoint only returns a project URL and publishable key. No secret or service-role key is needed.
+The API checks the bearer token with Supabase Auth and looks up the session, confirmed identity and role in PostgreSQL. The server connection needs read access to `auth.users` and `auth.sessions`. The public configuration endpoint only returns a project URL and publishable key. The invitation endpoint also requires a server-only secret.
+
+### Configure invitations and password recovery
+
+1. In Supabase Auth, disable **Allow new users to sign up** and anonymous sign-ins. Enable email confirmation, secure password changes and current-password verification. Configure a minimum password length of 15, recovery expiry and email rate limits. Enable leaked password protection when available. See [Auth settings](https://supabase.com/docs/guides/auth/general-configuration) and [password security](https://supabase.com/docs/guides/auth/password-security).
+2. Set `SUPABASE_SECRET_KEY` in `server/.env` to the project's `sb_secret_...` key for invitations. Never use a `VITE_` variable, a browser or a committed file for this key. Restart the API. See [Supabase key handling](https://supabase.com/docs/guides/getting-started/api-keys).
+3. Set Auth **Site URL** to the trusted frontend origin without a trailing slash. For local development use `http://localhost:5173` and open links on that machine. Use HTTPS on a deployed site. Keep redirect allowlists narrow. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for staff outside the Supabase project team.
+4. Edit the **Invite user** and **Reset password** [email templates](https://supabase.com/docs/guides/auth/auth-email-templates). Replace the default confirmation links with the corresponding links below. Disable email click tracking to keep one-time links private.
+
+Invite user
+
+```html
+<a href="{{ .SiteURL }}/set-password#type=invite&amp;token_hash={{ .TokenHash }}">Set up your staff password</a>
+```
+
+Reset password
+
+```html
+<a href="{{ .SiteURL }}/set-password#type=recovery&amp;token_hash={{ .TokenHash }}">Reset your password</a>
+```
+
+The app removes the fragment from the address bar and submits the token to Supabase only when the form is submitted. Refreshing the page clears the token. Reopen the email or request a fresh link. Signed-in users can choose **Change password** in the account menu. Customers have no accounts and continue to use public tracking.
 
 ## Orders, payments and tracking
 
