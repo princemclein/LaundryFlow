@@ -54,8 +54,10 @@ router.get("/:number", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const { customerId, staffId, items, estimatedCompletion, amountPaid = 0, paymentMethod } = req.body ?? {};
-  if (!validId(customerId) || !validId(staffId)) throw new OrderError("Select a customer and receiving staff member.");
+  if (req.account.role !== "staff") return res.status(403).json({ message: "Sign in as staff to receive orders." });
+  const staffId = req.account.id;
+  const { customerId, items, estimatedCompletion, amountPaid = 0, paymentMethod } = req.body ?? {};
+  if (!validId(customerId) || !validId(staffId)) throw new OrderError("Select a customer.");
   if (!Array.isArray(items) || !items.length || items.some((item) => !validId(item?.serviceId))
     || new Set(items.map((item) => String(item.serviceId))).size !== items.length) {
     throw new OrderError("Choose at least one service and add each service only once.");
@@ -137,8 +139,10 @@ router.patch("/:number/status", (req, res) => changeOrder(req, res, async (db, o
      WHERE order_id = $2`, [next, order.order_id],
   );
   await db.query(
-    "INSERT INTO public.order_status_history (order_id, previous_status, new_status) VALUES ($1, $2, $3)",
-    [order.order_id, order.status, next],
+    `INSERT INTO public.order_status_history (order_id, previous_status, new_status, staff_id, admin_id)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [order.order_id, order.status, next, req.account.role === "staff" ? req.account.id : null,
+      req.account.role === "admin" ? req.account.id : null],
   );
 }));
 
