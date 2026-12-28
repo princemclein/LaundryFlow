@@ -18,7 +18,14 @@ if (process.argv.includes("--check-db")) {
 } else {
   const port = Number(process.env.PORT || 5000);
   const app = createApp(pool, process.env.CLIENT_ORIGIN);
-  const server = app.listen(port, () => {
+  const server = app.listen(port, (error) => {
+    if (error) {
+      console.error(error.code === "EADDRINUSE"
+        ? `Port ${port} is already in use. Stop the running API before starting another copy.`
+        : `LaundryFlow API failed to start: ${error.message}`);
+      process.exitCode = 1;
+      return pool?.end();
+    }
     console.log("LaundryFlow API listening on port", server.address().port);
   });
 
