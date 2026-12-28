@@ -10,9 +10,20 @@ function authConfig(env) {
   return { url, key };
 }
 
-function createAuth(pool, config = authConfig(process.env), request = fetch) {
+function createAuth(pool, config = authConfig(process.env), request = fetch, secret = process.env.SUPABASE_SECRET_KEY) {
   return {
     config,
+    async invite(email) {
+      if (!config || !/^sb_secret_[\w-]+$/.test(secret ?? "")) return { status: 503 };
+      const response = await request(`${config.url}/auth/v1/invite`, {
+        method: "POST", headers: { apikey: secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }), redirect: "error", signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return { status: response.status };
+      const user = await response.json();
+      if (!user.id || user.email?.toLowerCase() !== email.toLowerCase()) return { status: 502 };
+      return { id: user.id };
+    },
     async verify(token) {
       if (!config) return null;
       const response = await request(`${config.url}/auth/v1/user`, {
@@ -32,7 +43,7 @@ function createAuth(pool, config = authConfig(process.env), request = fetch) {
          FROM auth.sessions session
          JOIN auth.users u ON u.id = session.user_id
          LEFT JOIN public.admins a ON a.auth_user_id = u.id
-         LEFT JOIN public.staff s ON s.is_active AND lower(btrim(s.email)) = lower(u.email)
+         LEFT JOIN public.staff s ON s.is_active AND s.auth_user_id = u.id AND lower(btrim(s.email)) = lower(u.email)
          WHERE session.id = $1 AND u.id = $2 AND u.email_confirmed_at IS NOT NULL
            AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until <= now())`,
         [session_id, user.id],
