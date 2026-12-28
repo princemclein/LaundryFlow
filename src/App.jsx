@@ -19,7 +19,6 @@ import StaffPage from './admin/pages/Staff';
 import SettingsPage from './admin/pages/Settings';
 import CustomerTrackingPage from './customer/pages/CustomerTracking';
 import StaffLayout from './staff/layouts/StaffLayout';
-import { createInitialStatusHistory, mockOrders } from './data/mockOrders';
 import { routeFromLocation } from './utils/pageFromHash';
 
 const dashboardStats = [
@@ -40,19 +39,10 @@ const orderStatuses = [
 
 export default function App({
   payments = [],
-  staffOrders = [],
 }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
-  const [orders, setOrders] = useState(() =>
-    mockOrders.map((order) => ({
-      ...order,
-      services: order.services.map((service) => ({ ...service })),
-      statusHistory: order.statusHistory ?? createInitialStatusHistory(order),
-    })),
-  );
-  const [staffOrderRecords, setStaffOrderRecords] = useState(staffOrders);
   const [route, setRoute] = useState(() =>
     routeFromLocation(window.location.pathname, window.location.hash),
   );
@@ -115,8 +105,6 @@ export default function App({
           page={route.page}
           theme={theme}
           orderId={route.orderId}
-          orders={staffOrderRecords}
-          onUpdateOrder={setStaffOrderRecords}
         />
       </div>
     );
@@ -143,10 +131,9 @@ export default function App({
         <CustomerTrackingPage
           key={route.trackingNumber ?? 'tracking-entry'}
           trackingNumber={route.trackingNumber}
-          orders={orders}
         />
       ) : route.page === 'orders' ? (
-        <OrdersPage orders={orders} />
+        <OrdersPage />
       ) : route.page === 'payments' ? (
         <PaymentsPage payments={payments} />
       ) : route.page === 'reports' ? (
@@ -177,8 +164,6 @@ export default function App({
         <OrderDetailsPage
           key={route.trackingNumber}
           trackingNumber={route.trackingNumber}
-          orders={orders}
-          setOrders={setOrders}
         />
       ) : route.page === 'attention-orders' ? (
         <AttentionOrdersPage />
