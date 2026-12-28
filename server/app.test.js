@@ -299,3 +299,37 @@ test("verified identities are checked against current database access on every r
   active = false;
   assert.equal(await auth.verify(token), null);
 });
+
+test("staff invitations require an admin and use only the stored recipient", async (t) => {
+  const invite = t.mock.fn(async () => ({ id: "auth-id" }));
+  const query = t.mock.fn(async (sql, params) => {
+    if (params.length === 1) return { rows: [{ email: "team@example.test" }] };
+    assert.deepEqual(params, ["auth-id", "8", "team@example.test"]);
+    return { rows: [{ id: "8", linked: true }] };
+  });
+  let role = "staff";
+  const request = await start(t, { query }, { invite, verify: async () => ({ role }) });
+  const body = json("POST", { email: "ignored@example.test", role: "admin" });
+  assert.equal((await request("/api/staff/8/invite", body)).status, 403);
+  assert.equal(query.mock.callCount(), 0);
+  role = "admin";
+  assert.equal((await request("/api/staff/8/invite", body)).status, 200);
+  assert.deepEqual(invite.mock.calls[0].arguments, ["team@example.test"]);
+  query.mock.mockImplementation(async () => ({ rows: [] }));
+  assert.equal((await request("/api/staff/8/invite", body)).status, 409);
+  assert.equal(invite.mock.callCount(), 1);
+});
+
+test("invitation credentials stay server-side and mismatched identities are rejected", async (t) => {
+  const { createAuth } = require("./auth");
+  const config = { url: "https://example.supabase.co", key: "sb_publishable_test" };
+  const auth = createAuth({}, config, async (url, options) => {
+    assert.equal(url, config.url + "/auth/v1/invite");
+    assert.equal(options.headers.apikey, "sb_secret_test");
+    assert.equal(options.redirect, "error");
+    return Response.json({ id: "unused", email: "other@example.test" });
+  }, "sb_secret_test");
+  assert.equal((await auth.invite("staff@example.test")).status, 502);
+  const request = await start(t, {}, auth);
+  assert.deepEqual(await (await request("/api/auth/config")).json(), config);
+});
