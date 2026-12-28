@@ -15,14 +15,24 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 - `GET /api/health` checks the Express process.
 - `GET /api/health/db` returns 200 when the database check succeeds or 503 if setup is missing or unavailable.
 
+## Admin and staff sign-in
+
+1. In Supabase, open **Settings → API Keys**. Put the existing `sb_publishable_...` key in `server/.env` as `SUPABASE_PUBLISHABLE_KEY`. The API derives the project URL from the standard session pooler URI. For other connections, set `SUPABASE_URL=https://<project-ref>.supabase.co`. Restart the API.
+2. Under **Authentication → Users**, create the shop owner's email/password account. Verify the email and copy the user UUID. Keep passwords out of source files and terminal commands.
+3. From the repository root, run `node server/first-admin.js <user-uuid> "Owner Name"` with the actual UUID and name. This links a confirmed user only if the admins table is empty.
+4. Run `npm ci` and `npm run dev` in the frontend project, then open [Sign in](http://localhost:5173/login). An admin can add active staff records under Staff Management. Each staff member needs a confirmed Supabase Auth user with the matching email. Check email ownership before granting access. Changing the record's email transfers access to the matching account.
+5. Signing out ends the current session. Deactivating a staff record blocks subsequent API requests. The public tracking page remains accessible at `/track`.
+
+The API checks the bearer token with Supabase Auth and looks up the session, confirmed identity and role in PostgreSQL. The server connection needs read access to `auth.users` and `auth.sessions`. The public configuration endpoint only returns a project URL and publishable key. No secret or service-role key is needed.
+
 ## Orders, payments and tracking
 
 - `GET /api/orders` lists orders. `GET /api/orders/:number` includes services, payments and status history. These routes use the same local access checks as other management routes.
 - `GET /api/payments` lists recorded transactions newest first. The Payments page filters the table by search, payment method and inclusive Manila dates. Summary cards cover all recorded payments and transactions. Outstanding balances count each non-cancelled order once, including orders with no payments.
-- `POST /api/orders` takes `customerId`, `staffId`, and `items` with `serviceId`, `quantity`, displayed `price` and pricing `unit` (the database enum). Optional fields are `estimatedCompletion` (YYYY-MM-DD in Manila), `amountPaid` and `paymentMethod` (Cash or GCash). The server checks current rates and saves the order in one transaction.
+- `POST /api/orders` takes `customerId` and `items` with `serviceId`, `quantity`, displayed `price` and pricing `unit` (the database enum). Optional fields are `estimatedCompletion` (YYYY-MM-DD in Manila), `amountPaid` and `paymentMethod` (Cash or GCash). The server checks current rates and saves the order in one transaction.
 - `POST /api/orders/:number/payments` takes `amount` and `method`. `PATCH /api/orders/:number/status` takes `status` and requires `confirmBalance: true` for release with money due. Both require `previousStatus` and `balance` from the latest order details.
 - `GET /api/tracking/:number` returns progress, dates and amounts without names, contact details or transaction records. QR codes use the frontend origin. A localhost QR link works only on the development machine.
-- Staff select the receiver at intake. Until sign-in is integrated, subsequent status history has no verified actor.
+- The API uses the signed-in staff member for intake and the current admin or staff identity for status changes.
 
 ## Dashboards and reports
 
@@ -34,7 +44,7 @@ The Supabase pooler uses `verify-full` with the bundled [Supabase public root ce
 
 Run the frontend with `npm run dev` from the repository root. The frontend uses `http://localhost:5000` by default. Set `VITE_API_URL` to change the API origin. Keep `CLIENT_ORIGIN` in the server environment aligned with the frontend URL.
 
-Management routes are for direct local development. Staff status is a record field only. There is no sign-in or access control by account yet. Keep the API off public networks and reverse proxies until admin authorization is in place.
+Private routes also retain the direct localhost restriction during development. Admins manage staff, services, settings and reports. Staff can register customers, receive orders, record payments and update order progress.
 
 - `GET /api/staff` lists staff. `POST /api/staff` and `PUT /api/staff/:id` accept `name` and `email`. Use `PATCH /api/staff/:id/status` with a boolean `isActive` to change status without deleting history.
 - `GET /api/customers` includes order counts and payments received. `GET /api/customers/:id` adds the customer's order history. Receive Order uses `GET /api/customers?selection=true` for names, IDs and phone numbers only.
