@@ -13,6 +13,8 @@ const settings = require("./routes/settings");
 function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAuth(pool)) {
   const app = express();
   app.locals.db = pool;
+  app.locals.invite = auth.invite;
+  app.disable("x-powered-by");
   app.use(cors({ origin: clientOrigin }));
   app.use(express.json());
 
@@ -49,7 +51,7 @@ function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAu
   app.get("/api/auth/config", (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!auth.config) return res.status(503).json({ message: "Sign-in setup is incomplete. Configure Supabase Auth on the server." });
-    res.json(auth.config);
+    res.json({ url: auth.config.url, key: auth.config.key });
   });
 
   app.use("/api", (req, res, next) => {
