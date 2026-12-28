@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
-import { calculatePaymentSummary } from '../../data/mockOrders';
+import { useOrders } from '../../utils/useOrders';
 
 const orderStages = [
   'Received',
@@ -97,9 +97,13 @@ function TrackingForm({ value, onChange, onSubmit }) {
   );
 }
 
-export default function CustomerTrackingPage({ trackingNumber, orders }) {
+export default function CustomerTrackingPage({ trackingNumber }) {
+  const { order, error, loading } = useOrders(trackingNumber, true);
+  return <TrackingView trackingNumber={trackingNumber} order={order} error={error} loading={loading} />;
+}
+
+export function TrackingView({ trackingNumber, order, error, loading }) {
   const [inputValue, setInputValue] = useState(trackingNumber ?? '');
-  const order = orders.find((item) => item.trackingNumber === trackingNumber);
   const [pickupInstructions, setPickupInstructions] = useState('');
   const readyForPickup = order?.orderStatus === 'Ready for Pickup';
 
@@ -114,8 +118,6 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
     return () => controller.abort();
   }, [readyForPickup]);
 
-  // Calculate payment details only when a matching order exists.
-  const paymentSummary = order ? calculatePaymentSummary(order) : null;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -160,16 +162,9 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
           Your tracking number is printed on your laundry receipt.
         </p>
       ) : !order ? (
-        <section
-          role="alert"
-          className="mt-6 rounded-xl border border-border bg-surface px-5 py-10 text-center shadow-sm"
-        >
-          <h2 className="text-lg font-semibold text-heading">Order not found</h2>
-          <p className="mt-2 text-sm text-muted">
-            We couldn&apos;t find an order with tracking number “{trackingNumber}”.
-            Check the number and try again.
-          </p>
-        </section>
+        <p role={loading ? 'status' : 'alert'} className="mt-6 text-center text-sm text-muted">
+          {loading ? 'Loading order…' : error}
+        </p>
       ) : (
         <div className="mt-6 space-y-5">
           <section className="rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6">
@@ -181,7 +176,6 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
                 <p className="mt-1 break-all text-lg font-semibold text-heading">
                   {order.trackingNumber}
                 </p>
-                <p className="mt-1 text-sm text-muted">{order.customer}</p>
               </div>
               <span
                 className={`inline-flex w-fit items-center rounded-full border px-3 py-1.5 text-sm font-semibold ${
@@ -203,8 +197,8 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
                   <span className="whitespace-pre-line wrap-anywhere">
                     {pickupInstructions || 'Show your receipt or tracking number at the counter to collect your laundry.'}
                   </span>{' '}
-                  {paymentSummary.outstandingBalance > 0 ? (
-                    <>Please pay the remaining <strong>{formatPeso(paymentSummary.outstandingBalance)}</strong> at pickup.</>
+                  {order.outstandingBalance > 0 ? (
+                    <>Please pay the remaining <strong>{formatPeso(order.outstandingBalance)}</strong> at pickup.</>
                   ) : (
                     'No payment is due.'
                   )}
@@ -246,19 +240,19 @@ export default function CustomerTrackingPage({ trackingNumber, orders }) {
               </div>
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wide text-muted">Payment status</dt>
-                <dd className="mt-1 text-sm font-medium text-heading">{paymentSummary.paymentStatus}</dd>
+                <dd className="mt-1 text-sm font-medium text-heading">{order.paymentStatus}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wide text-muted">Total amount</dt>
-                <dd className="mt-1 text-sm font-medium text-heading">{formatPeso(paymentSummary.totalAmount)}</dd>
+                <dd className="mt-1 text-sm font-medium text-heading">{formatPeso(order.totalAmountValue)}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wide text-muted">Amount paid</dt>
-                <dd className="mt-1 text-sm font-medium text-heading">{formatPeso(paymentSummary.totalPaid)}</dd>
+                <dd className="mt-1 text-sm font-medium text-heading">{formatPeso(order.amountPaidValue)}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wide text-muted">Outstanding balance</dt>
-                <dd className="mt-1 text-sm font-semibold text-heading">{formatPeso(paymentSummary.outstandingBalance)}</dd>
+                <dd className="mt-1 text-sm font-semibold text-heading">{formatPeso(order.outstandingBalance)}</dd>
               </div>
             </dl>
           </section>
