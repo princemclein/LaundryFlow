@@ -83,4 +83,27 @@ async function orderDetails(db, number) {
   };
 }
 
-module.exports = { statuses, listOrders, trackOrder, orderDetails };
+async function listPayments(db) {
+  // Aggregate balances separately so split payments don't multiply an order's balance.
+  const { rows: [row] } = await db.query(`
+    SELECT coalesce(sum(p.amount_paid), 0) AS received,
+      (SELECT coalesce(sum(b.outstanding_balance), 0)
+       FROM public.order_payment_summary b JOIN public.orders o USING (order_id)
+       WHERE o.status <> 'cancelled') AS outstanding,
+      coalesce(json_agg(json_build_object(
+        'id', p.payment_id::text, 'reference', p.payment_reference,
+        'trackingNumber', o.tracking_number, 'customer', c.full_name,
+        'amount', p.amount_paid, 'method', p.payment_method, 'paidAt', p.paid_at,
+        'paymentDate', to_char(p.paid_at AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD')
+      ) ORDER BY p.paid_at DESC, p.payment_id DESC), '[]') AS payments
+    FROM public.payments p JOIN public.orders o USING (order_id)
+    JOIN public.customers c USING (customer_id)
+  `);
+  return {
+    totalReceived: Number(row.received),
+    outstandingBalance: Number(row.outstanding),
+    payments: row.payments.map((payment) => ({ ...payment, method: methods[payment.method] })),
+  };
+}
+
+module.exports = { statuses, listOrders, trackOrder, orderDetails, listPayments };

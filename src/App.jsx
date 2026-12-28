@@ -37,9 +37,7 @@ const orderStatuses = [
   'On Hold',
 ];
 
-export default function App({
-  payments = [],
-}) {
+export default function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem('laundryflow-theme') ?? 'light',
   );
@@ -135,7 +133,7 @@ export default function App({
       ) : route.page === 'orders' ? (
         <OrdersPage />
       ) : route.page === 'payments' ? (
-        <PaymentsPage payments={payments} />
+        <PaymentsPage />
       ) : route.page === 'reports' ? (
         <ReportsPage />
       ) : route.page === 'staff' ? (

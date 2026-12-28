@@ -1,14 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../../utils/api';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { getPageItems } from '../../utils/pagination';
 import Pagination from '../../common/components/Pagination';
-
-const paymentSummary = [
-  'Total Payments Received',
-  'Total Transactions',
-  'Outstanding Balances',
-];
 
 const formatPaymentDate = (paidAt) => {
   if (!paidAt) return 'Not available';
@@ -19,6 +14,7 @@ const formatPaymentDate = (paidAt) => {
   return new Intl.DateTimeFormat('en-PH', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: 'Asia/Manila',
   }).format(date);
 };
 
@@ -31,7 +27,24 @@ const formatAmount = (amount) => {
   }).format(Number(amount));
 };
 
-export default function PaymentsPage({ payments = [] }) {
+export default function PaymentsPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    api('payments', { signal })
+      .then(setData)
+      .catch((err) => { if (!signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, []);
+
+  const payments = data?.payments ?? [];
+  const paymentSummary = [
+    ['Total Payments Received', formatAmount(data?.totalReceived), 'All recorded payments'],
+    ['Total Transactions', payments.length.toLocaleString('en-PH'), 'All payment methods'],
+    ['Outstanding Balances', formatAmount(data?.outstandingBalance), 'Excludes cancelled orders'],
+  ];
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -54,7 +67,7 @@ export default function PaymentsPage({ payments = [] }) {
       String(value ?? '').toLowerCase().includes(query),
     );
     const matchesMethod = !paymentMethod || payment.method === paymentMethod;
-    const paymentDate = payment.paidAt?.slice(0, 10) ?? '';
+    const paymentDate = payment.paymentDate;
     const matchesStartDate = !startDate || paymentDate >= startDate;
     const matchesEndDate = !endDate || paymentDate <= endDate;
 
@@ -87,14 +100,16 @@ export default function PaymentsPage({ payments = [] }) {
         aria-label="Payment summary"
         className="mb-6 grid gap-4 sm:grid-cols-3"
       >
-        {paymentSummary.map((label) => (
+        {paymentSummary.map(([label, value, caption]) => (
           <article
             key={label}
             className="rounded-xl border border-border bg-surface p-5 shadow-sm"
           >
             <h2 className="text-sm font-medium text-muted">{label}</h2>
-            <p className="mt-5 text-2xl font-semibold text-heading">N/A</p>
-            <p className="mt-1 text-xs text-muted">Payment data not connected</p>
+            <p className="mt-5 wrap-anywhere text-2xl font-semibold text-heading">
+              {data ? value : error ? '—' : 'Loading…'}
+            </p>
+            <p className="mt-1 text-xs text-muted">{caption}</p>
           </article>
         ))}
       </section>
@@ -122,7 +137,7 @@ export default function PaymentsPage({ payments = [] }) {
                   setSearchQuery(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search payments"
+                placeholder="Customer, tracking number, reference or ID"
                 className="h-11 min-w-0 sm:h-10 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-base sm:text-sm text-heading outline-none placeholder:text-muted focus:border-brand"
               />
               {searchQuery && (
@@ -225,7 +240,8 @@ export default function PaymentsPage({ payments = [] }) {
               {payments.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-12 text-center text-sm text-muted">
-                    No payment records are available.
+                    {error ? <span role="alert">{error}</span>
+                      : data ? 'No payment records are available.' : 'Loading payments…'}
                   </td>
                 </tr>
               ) : filteredPayments.length === 0 ? (

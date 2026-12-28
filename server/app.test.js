@@ -77,11 +77,35 @@ function json(method, body) {
 
 test("management routes reject untrusted origins and missing database connections", async (t) => {
   const request = await start(t, null);
-  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders"]) {
+  for (const path of ["/api/staff", "/api/settings", "/api/services", "/api/customers", "/api/orders", "/api/payments"]) {
     assert.equal((await request(path)).status, 503);
     assert.equal((await request(path, { headers: { Origin: "https://example.org" } })).status, 403);
     assert.equal((await request(path, { headers: { "X-Forwarded-For": "192.0.2.1" } })).status, 403);
   }
+});
+
+test("payment monitoring shows outstanding balances even before the first payment", async (t) => {
+  const request = await start(t, { query: async () => ({
+    rows: [{ received: "0", outstanding: "120.50", payments: [] }],
+  }) });
+  const result = await request("/api/payments");
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await result.json(), { totalReceived: 0, outstandingBalance: 120.5, payments: [] });
+});
+
+test("payments retain separate transactions, references and local payment dates", async (t) => {
+  const payments = [
+    { id: "2", trackingNumber: "LF-1", amount: 30, method: "gcash", reference: "REF-2", paymentDate: "2026-12-28" },
+    { id: "1", trackingNumber: "LF-1", amount: 20, method: "cash", reference: null, paymentDate: "2026-12-27" },
+  ];
+  const request = await start(t, { query: async () => ({
+    rows: [{ received: "50.00", outstanding: "70.50", payments }],
+  }) });
+  assert.deepEqual(await (await request("/api/payments")).json(), {
+    totalReceived: 50, outstandingBalance: 70.5,
+    payments: [{ ...payments[0], method: "GCash" }, { ...payments[1], method: "Cash" }],
+  });
 });
 
 test("invalid admin input never reaches the database", async (t) => {
