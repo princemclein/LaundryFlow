@@ -148,7 +148,7 @@ export default function StaffPage() {
         <div>
           <h1 className="text-2xl font-semibold">Staff Management</h1>
           <p className="mt-1 text-sm text-muted">
-            Manage staff accounts and their access status.
+            Active staff can sign in with a confirmed Supabase account using the same email address.
           </p>
         </div>
         <button
