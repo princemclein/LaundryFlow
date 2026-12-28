@@ -1,3 +1,5 @@
+import Login from './common/components/Login';
+import { useAccount } from './utils/useAccount';
 import { useAnalytics, peso } from './utils/useAnalytics';
 import { useEffect, useState } from 'react';
 import Sidebar from './admin/layouts/Sidebar';
@@ -81,19 +83,38 @@ export default function App() {
 
   const isPublicTracking = route.page === 'tracking';
   const isStaffPage = route.page.startsWith('staff-');
+  const { account, message, signIn, signOut } = useAccount(isPublicTracking);
+  const redirect = account && !isPublicTracking && (
+    window.location.pathname === '/login' || isStaffPage !== (account.role === 'staff')
+  );
+  useEffect(() => {
+    if (!redirect) return;
+    window.history.replaceState({}, '', `/${account.role}/dashboard`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, [redirect, account]);
 
   useEffect(() => {
     document.title = isPublicTracking
       ? 'Track Your Order | LaundryFlow'
-      : isStaffPage
+      : !account ? 'Sign in | LaundryFlow' : isStaffPage
         ? 'LaundryFlow Staff'
         : 'Laundry Flow | Admin Dashboard';
-  }, [isPublicTracking, isStaffPage]);
+  }, [isPublicTracking, isStaffPage, account]);
+
+  if (!isPublicTracking && (account === undefined || redirect)) {
+    return <main role="status" className="min-h-screen bg-background p-8 text-center text-muted">Checking access…</main>;
+  }
+  if (!isPublicTracking && !account) {
+    return <Login theme={theme} message={message} onSignIn={signIn} />;
+  }
 
   if (isStaffPage) {
     return (
       <div className="min-h-screen bg-background text-heading transition-colors">
         <StaffLayout
+          key={account.id}
+          account={account}
+          onLogout={signOut}
           page={route.page}
           theme={theme}
           orderId={route.orderId}
@@ -103,9 +124,11 @@ export default function App() {
   }
 
   return (
-    <div className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen lg:flex lg:h-screen lg:overflow-hidden'} bg-background text-heading transition-colors`}>
+    <div key={account?.id} className={`${isPublicTracking ? 'min-h-screen' : 'min-h-screen lg:flex lg:h-screen lg:overflow-hidden'} bg-background text-heading transition-colors`}>
       {!isPublicTracking && (
         <Sidebar
+          account={account}
+          onLogout={signOut}
           theme={theme}
           onToggleTheme={toggleTheme}
           activePage={
