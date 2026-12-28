@@ -42,6 +42,8 @@ const pageDetails = {
 };
 
 export default function StaffLayout({
+  account,
+  onLogout,
   page,
   theme,
   orderId,
@@ -117,18 +119,18 @@ export default function StaffLayout({
                 <FontAwesomeIcon icon={faUser} aria-hidden="true" className="w-4" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-heading">Staff Member</p>
+                <p className="truncate text-sm font-medium text-heading">{account.name}</p>
                 <p className="truncate text-xs text-muted">Staff account</p>
               </div>
             </div>
-            <a
-              href="#logout"
-              onClick={closeMobileMenu}
+            <button
+              type="button"
+              onClick={onLogout}
               className="mt-3 flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-heading"
             >
               <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" className="mr-3 w-4" />
               Logout
-            </a>
+            </button>
           </div>
         </div>
       </aside>
@@ -148,7 +150,7 @@ export default function StaffLayout({
         ) : page === 'staff-orders' ? (
           <StaffOrdersPage />
         ) : page === 'staff-order-new' ? (
-          <StaffReceiveOrderPage />
+          <StaffReceiveOrderPage receiver={account.name} />
         ) : page === 'staff-order-details' ? (
           <StaffOrderDetailsPage
             key={orderId}
