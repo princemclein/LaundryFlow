@@ -6,6 +6,15 @@ export function pageFromHash(hash) {
 }
 
 export function routeFromLocation(pathname, hash = '') {
+  if (pathname === '/forgot-password') return { page: 'forgot-password' };
+  if (pathname === '/change-password') return { page: 'change-password' };
+  if (pathname === '/set-password') {
+    const params = new URLSearchParams(hash.slice(1));
+    const type = params.get('type');
+    const token = params.get('token_hash');
+    const valid = ['invite', 'recovery'].includes(type) && /^[a-zA-Z0-9_-]{20,256}$/.test(token ?? '');
+    return { page: 'set-password', link: valid ? { type, token_hash: token } : null };
+  }
   if (pathname === '/staff' || pathname === '/staff/' || pathname === '/staff/dashboard') {
     return { page: 'staff-dashboard' };
   }
