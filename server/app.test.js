@@ -4,11 +4,13 @@ const test = require("node:test");
 const createApp = require("./app");
 const { createPool } = require("./db");
 
-async function start(t, pool) {
-  const server = createApp(pool).listen(0, "127.0.0.1");
+async function start(t, pool, auth = { verify: async () => ({ role: "admin", id: "1" }) }) {
+  const server = createApp(pool, undefined, auth).listen(0, "127.0.0.1");
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await once(server, "listening");
-  return (path, options) => fetch(`http://127.0.0.1:${server.address().port}${path}`, options);
+  return (path, options = {}) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+    ...options, headers: { Authorization: "Bearer test", ...options.headers },
+  });
 }
 
 test("API remains available when database configuration is missing", async (t) => {
@@ -33,7 +35,7 @@ test("database readiness checks the schema and keeps errors private", async (t) 
 
 test("order creation rejects malformed items and duplicate services before writing", async (t) => {
   const pool = { connect: t.mock.fn() };
-  const request = await start(t, pool);
+  const request = await start(t, pool, { verify: async () => ({ role: "staff", id: "1" }) });
   for (const items of [[], [null], [{ serviceId: 1 }, { serviceId: "1" }]]) {
     const response = await request("/api/orders", json("POST", { customerId: 1, staffId: 1, items }));
     assert.equal(response.status, 400);
@@ -46,7 +48,7 @@ test("a price change rolls the order back and releases the client", async (t) =>
     query: t.mock.fn(async () => ({ rows: [{ service_id: "1", price: "55", pricing_unit: "per_kg" }] })),
     release: t.mock.fn(),
   };
-  const request = await start(t, { connect: async () => db });
+  const request = await start(t, { connect: async () => db }, { verify: async () => ({ role: "staff", id: "1" }) });
   const response = await request("/api/orders", json("POST", {
     staffId: "1", customerId: "2", items: [{ serviceId: "1", price: 50, unit: "per_kg", quantity: 1 }],
   }));
@@ -247,4 +249,53 @@ test("dashboard maps stage labels, balances and recent activity", async (t) => {
   assert.equal(data.attention[0].status, "Ready for Pickup");
   assert.equal(data.outstanding, 12);
   assert.equal(data.activity[0].status, "Folding and Packaging");
+});
+
+test("private routes require a valid session regardless of client-supplied roles", async (t) => {
+  const verify = t.mock.fn(async () => null);
+  const request = await start(t, {}, { verify });
+  const missing = await request("/api/session", { headers: { Authorization: "" } });
+  assert.equal(missing.status, 401);
+  assert.equal(verify.mock.callCount(), 0);
+  assert.equal((await request("/api/staff", { headers: { "X-Role": "admin" } })).status, 401);
+  verify.mock.mockImplementation(async () => { throw new Error("private"); });
+  assert.equal((await request("/api/orders")).status, 503);
+});
+
+test("staff cannot access admin operations or request full customer or service lists", async (t) => {
+  const staff = { id: "4", name: "Receiver", role: "staff" };
+  const request = await start(t, { query: async () => ({ rows: [] }) }, { verify: async () => staff });
+  assert.deepEqual(await (await request("/api/session")).json(), staff);
+  for (const path of ["staff", "settings", "payments", "reports", "dashboard", "customers", "services"]) {
+    assert.equal((await request("/api/" + path)).status, 403);
+  }
+  for (const path of ["orders", "customers?selection=true", "services?available=true"]) {
+    assert.equal((await request("/api/" + path)).status, 200);
+  }
+  assert.equal((await request("/api/services", json("POST", {}))).status, 403);
+  assert.equal((await request("/api/staff/4/status", json("PATCH", { isActive: true }))).status, 403);
+});
+
+test("only a publishable key can be exposed by the Auth configuration", () => {
+  const { authConfig } = require("./auth");
+  const settings = { SUPABASE_URL: "https://example.supabase.co" };
+  assert.equal(authConfig({ ...settings, SUPABASE_PUBLISHABLE_KEY: "sb_secret_sample" }), null);
+  assert.deepEqual(authConfig({ ...settings, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_sample" }),
+    { url: settings.SUPABASE_URL, key: "sb_publishable_sample" });
+});
+
+test("verified identities are checked against current database access on every request", async () => {
+  const { createAuth } = require("./auth");
+  const token = "test." + Buffer.from(JSON.stringify({ session_id: "session-1" })).toString("base64url") + ".test";
+  let active = true;
+  const query = async (_sql, params) => {
+    assert.deepEqual(params, ["session-1", "user-1"]);
+    return { rows: active ? [{ staff_id: "2", name: "Test" }] : [] };
+  };
+  const auth = createAuth({ query }, { url: "https://example.supabase.co", key: "example" },
+    async () => Response.json({ id: "user-1", email_confirmed_at: "today", email: "staff@example.test",
+      user_metadata: { role: "admin" } }));
+  assert.deepEqual(await auth.verify(token), { id: "2", name: "Test", role: "staff" });
+  active = false;
+  assert.equal(await auth.verify(token), null);
 });
