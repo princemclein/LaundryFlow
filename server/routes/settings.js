@@ -1,7 +1,4 @@
 const router = require("express").Router();
-const {
-  daysOfWeek, validateBusinessInfo, validateOperatingHours,
-} = require("../../src/utils/validateSettings.js");
 
 const businessFields = `shop_name AS "shopName", contact_number AS "contactNumber",
   business_email AS "businessEmail", business_address AS "businessAddress",
@@ -16,6 +13,7 @@ router.get("/", async (req, res) => {
 });
 
 router.put("/business", async (req, res) => {
+  const { validateBusinessInfo } = await import("../../src/utils/validateSettings.js");
   const data = req.body ?? {};
   const errors = validateBusinessInfo(data);
   if (Object.keys(errors).length) {
@@ -37,6 +35,7 @@ router.put("/business", async (req, res) => {
 });
 
 router.put("/hours", async (req, res) => {
+  const { daysOfWeek, validateOperatingHours } = await import("../../src/utils/validateSettings.js");
   const hours = req.body ?? {};
   if (Object.keys(hours).length !== 7 || !daysOfWeek.every((day) => Object.hasOwn(hours, day))) {
     return res.status(400).json({ message: "Include all seven days of the week." });
