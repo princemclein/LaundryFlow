@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Authenticator from './Authenticator';
 import { requestRecovery, savePassword, validatePassword } from '../../utils/password';
 import logo from '../assets/brand/Logo.png';
 import whiteLogo from '../assets/brand/Logo_white.png';
@@ -9,6 +10,17 @@ export default function PasswordPage({ route, theme, account }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [challenge, setChallenge] = useState(null);
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.cancel(), []);
+
+  function verifyFactor(auth) {
+    return new Promise((resolve, reject) => {
+      const cancel = () => reject(new Error('Verification cancelled. Your password was not changed.'));
+      pending.current = { cancel };
+      setChallenge({ auth, resolve, cancel });
+    });
+  }
   const forgot = route.page === 'forgot-password';
   const change = route.page === 'change-password';
   const invalid = route.page === 'set-password' && !route.link;
@@ -31,14 +43,20 @@ export default function PasswordPage({ route, theme, account }) {
     setError('');
     try {
       if (forgot) await requestRecovery(fields.get('email'));
-      else await savePassword({ link: route.link, password, current });
+      else await savePassword({ link: route.link, password, current, verifyFactor });
       form.reset();
       setDone(true);
     } catch (err) {
       setError(err.message);
     } finally {
+      pending.current = null;
+      setChallenge(null);
       setBusy(false);
     }
+  }
+
+  if (challenge) {
+    return <Authenticator auth={challenge.auth} mode="verify" onVerified={challenge.resolve} onCancel={challenge.cancel} />;
   }
 
   return (
