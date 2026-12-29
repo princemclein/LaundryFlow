@@ -448,11 +448,15 @@ test("hours require a saved shop and only pickup instructions are public", async
 
 test("reports reject invalid periods and use bound inclusive dates", async (t) => {
   const query = t.mock.fn(async () => ({
-    rows: [{ sales: "35.50", outstanding: "10", counts: { released: 1 } }],
+    rows: [{ sales: "35.50", saleCount: 11, outstanding: "10", counts: { released: 1 } }],
   }));
   const request = await start(t, { query });
   for (const params of [
     "range=unknown",
+    "page=0",
+    "page=1.5",
+    "page=1&page=2",
+    "pageSize=100",
     "range=custom",
     "range=custom&start=2026-02-29&end=2026-03-01",
     "range=custom&start=2026-05-02&end=2026-05-01",
@@ -467,12 +471,32 @@ test("reports reject invalid periods and use bound inclusive dates", async (t) =
     "custom",
     "2026-05-01",
     "2026-05-01",
+    5,
+    0,
   ]);
   const report = await response.json();
+  assert.equal(report.page, 1);
+  assert.equal(report.pageCount, 3);
+  assert.equal(report.pageSize, 5);
   assert.equal(report.sales, 35.5);
   assert.equal(report.counts.Released, 1);
   assert.equal(report.counts.Washing, 0);
   assert.deepEqual(report.services, []);
+});
+
+test("recent sales page independently of the full report totals", async (t) => {
+  const query = t.mock.fn(async () => ({
+    rows: [{ sales: "220", outstanding: "0", saleCount: 11, recent: [{ id: "1", amount: 20 }] }],
+  }));
+  const request = await start(t, { query });
+  const report = await (await request("/api/reports?range=week&page=2&pageSize=10")).json();
+  assert.deepEqual(query.mock.calls[0].arguments[1], ["week", null, null, 10, 10]);
+  assert.equal(report.page, 2);
+  assert.equal(report.pageCount, 2);
+  assert.equal(report.sales, 220);
+  assert.equal(report.recent.length, 1);
+  const last = await (await request("/api/reports?page=99")).json();
+  assert.equal(last.page, 3);
 });
 
 test("dashboard maps stage labels, balances and recent activity", async (t) => {
