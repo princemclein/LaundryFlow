@@ -1,7 +1,5 @@
 const router = require("express").Router();
 const { statuses, listOrders, orderDetails } = require("./orderQueries");
-const { parseStaffPaymentAmount } = require("../../src/staff/utils/staffOrderPayment.js");
-const { isValidOrderQuantity } = require("../../src/staff/utils/orderCalculations.js");
 
 class OrderError extends Error {
   constructor(message, status = 400) {
@@ -30,6 +28,7 @@ function validId(id) {
 }
 
 async function addPayment(db, orderId, amount, method) {
+  const { parseStaffPaymentAmount } = await import("../../src/staff/utils/staffOrderPayment.js");
   const value = parseStaffPaymentAmount(amount);
   if (!value || !["Cash", "GCash"].includes(method)) {
     throw new OrderError("Enter a valid payment amount and method.");
@@ -54,6 +53,7 @@ router.get("/:number", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
+  const { isValidOrderQuantity } = await import("../../src/staff/utils/orderCalculations.js");
   if (req.account.role !== "staff") return res.status(403).json({ message: "Sign in as staff to receive orders." });
   const staffId = req.account.id;
   const { customerId, items, estimatedCompletion, amountPaid = 0, paymentMethod } = req.body ?? {};
