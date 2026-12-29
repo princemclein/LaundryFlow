@@ -5,7 +5,8 @@ const { createPool, checkDatabase } = require("./db");
 require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 
 const pool = createPool(process.env.DATABASE_URL);
-if (!pool) console.warn("Set DATABASE_URL in server/.env to connect PostgreSQL.");
+if (!pool)
+  console.warn("Set DATABASE_URL in server/.env to connect PostgreSQL.");
 
 if (process.argv.includes("--check-db")) {
   checkDatabase(pool)
@@ -20,9 +21,11 @@ if (process.argv.includes("--check-db")) {
   const app = createApp(pool, process.env.CLIENT_ORIGIN);
   const server = app.listen(port, (error) => {
     if (error) {
-      console.error(error.code === "EADDRINUSE"
-        ? `Port ${port} is already in use. Stop the running API before starting another copy.`
-        : `LaundryFlow API failed to start: ${error.message}`);
+      console.error(
+        error.code === "EADDRINUSE"
+          ? `Port ${port} is already in use. Stop the running API before starting another copy.`
+          : `LaundryFlow API failed to start: ${error.message}`,
+      );
       process.exitCode = 1;
       return pool?.end();
     }
