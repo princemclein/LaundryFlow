@@ -23,7 +23,9 @@ Fresh installs use `database/laundryflow_schema.sql`. For databases created befo
 2. Under **Authentication → Users**, create the shop owner's email/password account. Verify the email and copy the user UUID. Keep passwords out of source files and terminal commands.
 3. From the repository root, run `node server/first-admin.js <user-uuid> "Owner Name"` with the actual UUID and name. This links a confirmed user only if the admins table is empty.
 4. Run `npm ci` and `npm run dev` in the frontend project, then open [Sign in](http://localhost:5173/login). Under Staff Management, add the staff record, verify the recipient and select **Invite**. The server binds the returned Supabase UUID to the record. Linked email addresses are locked. An expired invitation can be resent after a minute if the account remains unconfirmed.
-5. Signing out ends the current session. Deactivating a staff record blocks subsequent API requests. The public tracking page remains accessible at `/track`.
+5. Signing out ends the current tab's session. Deactivating a staff record blocks subsequent API requests. The public tracking page remains accessible at `/track`.
+
+To remove staff access, use **Deactivate** to keep the order history. If the Supabase Auth identity was deleted, verify the stored staff email before choosing **Resend invite**. A fresh invitation can replace a deleted identity only while the original staff link is unchanged. If an invitation was accepted and the account is already linked, use **Forgot password** to request a new link.
 
 The API checks the bearer token with Supabase Auth and looks up the session, confirmed identity and role in PostgreSQL. The server connection needs read access to `auth.users` and `auth.sessions`. The public configuration endpoint only returns a project URL and publishable key. The invitation endpoint also requires a server-only secret.
 
@@ -75,6 +77,7 @@ Deploy the repository root as a Vite project. Keep the install command from `ver
 
 - `GET /api/dashboard` serves the admin overview. Use `view=staff` for intake, processing, hold and pickup counts, `view=attention` for the full follow-up list or `view=activity` for status and payment history.
 - `GET /api/reports` accepts `range=today`, `week`, `month` (default) or `custom` with inclusive `start` and `end` in YYYY-MM-DD format. Periods follow Manila time. Weeks start Monday.
+- Recent Sales accepts `page` (starting at 1) and `pageSize` (5, 10, 20 or 50). The default is five payments per page, newest first. The response includes `saleCount`, `page`, `pageCount` and `pageSize`. Summary totals cover the entire selected period.
 - Sales count payments by collection date. Order counts use intake date and current status. Completed means released. Balances and billed service totals exclude cancelled orders. Service amounts use the stored line subtotals, including unpaid charges.
 
 ## Staff, customers, services and shop settings
