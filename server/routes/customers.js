@@ -1,5 +1,4 @@
 const router = require("express").Router();
-const { normalizePhone, validateCustomerForm } = require("../../src/utils/validateCustomerForm.js");
 
 const fields = `customer_id AS id, full_name AS name, coalesce(phone_number, '') AS "phoneNumber"`;
 const summary = `SELECT ${fields}, created_at AS "dateRegistered",
@@ -45,6 +44,7 @@ router.get("/:id", async (req, res) => {
 });
 
 async function saveCustomer(req, res) {
+  const { normalizePhone, validateCustomerForm } = await import("../../src/utils/validateCustomerForm.js");
   const { name, phoneNumber } = req.body ?? {};
   const errors = validateCustomerForm({ name, phoneNumber });
   if (Object.keys(errors).length) {
