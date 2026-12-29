@@ -422,7 +422,7 @@ test("staff changes handle duplicate email and missing staff without leaking dat
 });
 
 test("hours require a saved shop and only pickup instructions are public", async (t) => {
-  const { daysOfWeek } = require("../src/utils/validateSettings.js");
+  const { daysOfWeek } = await import("../src/utils/validateSettings.js");
   const pool = { query: t.mock.fn(async () => ({ rows: [] })) };
   const request = await start(t, pool);
   const hours = Object.fromEntries(
