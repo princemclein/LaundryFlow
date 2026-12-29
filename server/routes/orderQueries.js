@@ -1,4 +1,3 @@
-const { pricingUnits } = require("../../src/utils/validateServiceForm.js");
 
 const statuses = {
   received: "Received", washing: "Washing", drying: "Drying",
@@ -42,6 +41,7 @@ async function trackOrder(db, number) {
 }
 
 async function orderDetails(db, number) {
+  const { pricingUnits } = await import("../../src/utils/validateServiceForm.js");
   const { rows: [row] } = await db.query(
     `SELECT ${overview}, o.order_id, c.full_name, c.phone_number, o.picked_up_at,
       s.full_name AS receiver
