@@ -9,8 +9,9 @@ async function start(
   pool,
   auth = { verify: async () => ({ role: "admin", id: "1" }) },
   origin,
+  security = (_req, _res, next) => next(),
 ) {
-  const server = createApp(pool, origin, auth).listen(0, "127.0.0.1");
+  const server = createApp(pool, origin, auth, security).listen(0, "127.0.0.1");
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await once(server, "listening");
   return (path, options = {}) =>
@@ -625,6 +626,48 @@ test("verified identities are checked against current database access on every r
   });
   active = false;
   assert.equal(await auth.verify(token), null);
+});
+
+test("admin access requires a verified TOTP factor and an authenticated AAL2 session", async (t) => {
+  const { createAuth } = require("./auth");
+  const pool = { query: async () => ({ rows: [{ admin_id: "1", name: "Owner" }] }) };
+  const user = { id: "owner", email: "owner@example.test", email_confirmed_at: "today", factors: [] };
+  const auth = createAuth(pool, { url: "https://example.test", key: "test" }, async () => Response.json(user));
+  const request = await start(t, pool, auth);
+  const options = aal => ({
+    headers: { Authorization: "Bearer test." + Buffer.from(JSON.stringify({ session_id: "session", aal })).toString("base64url") + ".test" },
+  });
+  const session = async aal => (await request("/api/session", options(aal))).json();
+  assert.deepEqual(await session("aal1"), { mfa: "enroll" });
+  assert.equal((await request("/api/staff", options("aal1"))).status, 403);
+  user.factors.push({ factor_type: "totp", status: "unverified" });
+  assert.deepEqual(await session("aal2"), { mfa: "enroll" });
+  user.factors[0].status = "verified";
+  assert.deepEqual(await session("aal1"), { mfa: "verify" });
+  assert.equal((await request("/api/reports", options("aal1"))).status, 403);
+  assert.deepEqual(await session("aal2"), { role: "admin", id: "1", name: "Owner" });
+});
+
+test("request limits run before authentication and audit logs omit private input", async (t) => {
+  const { apiSecurity } = require("./security");
+  const logs = [];
+  const verify = t.mock.fn();
+  const limit = t.mock.fn(async () => 17);
+  const request = await start(t, {}, { verify }, undefined, apiSecurity({}, limit, line => logs.push(line)));
+  for (const [path, group] of [["tracking/LF-PRIVATE", "tracking"], ["staff/9/invite", "invite"], ["reports", "api"]]) {
+    const result = await request("/api/" + path + "?email=private@example.test", {
+      method: group === "invite" ? "POST" : "GET",
+      headers: { Authorization: "Bearer private-token" },
+    });
+    assert.equal(result.status, 429);
+    assert.equal(result.headers.get("retry-after"), "17");
+    assert.equal(limit.mock.calls.at(-1).arguments[1], group);
+  }
+  assert.equal(logs.length, 3);
+  assert.doesNotMatch(logs.join(""), /private|Bearer|127\.0\.0\.1/i);
+  limit.mock.mockImplementation(async () => { throw new Error("private"); });
+  assert.equal((await request("/api/session")).status, 503);
+  assert.equal(verify.mock.callCount(), 0);
 });
 
 test("staff invitations require an admin and use only the stored recipient", async (t) => {
