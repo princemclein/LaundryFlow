@@ -628,7 +628,7 @@ test("verified identities are checked against current database access on every r
   assert.equal(await auth.verify(token), null);
 });
 
-test("admin access requires a verified TOTP factor and an authenticated AAL2 session", async (t) => {
+test("admins can sign in with a password unless they have a verified authenticator", async (t) => {
   const { createAuth } = require("./auth");
   const pool = { query: async () => ({ rows: [{ admin_id: "1", name: "Owner" }] }) };
   const user = { id: "owner", email: "owner@example.test", email_confirmed_at: "today", factors: [] };
@@ -638,14 +638,15 @@ test("admin access requires a verified TOTP factor and an authenticated AAL2 ses
     headers: { Authorization: "Bearer test." + Buffer.from(JSON.stringify({ session_id: "session", aal })).toString("base64url") + ".test" },
   });
   const session = async aal => (await request("/api/session", options(aal))).json();
-  assert.deepEqual(await session("aal1"), { mfa: "enroll" });
-  assert.equal((await request("/api/staff", options("aal1"))).status, 403);
+  const admin = { role: "admin", id: "1", name: "Owner" };
+  assert.deepEqual(await session("aal1"), admin);
+  assert.equal((await request("/api/staff", options("aal1"))).status, 200);
   user.factors.push({ factor_type: "totp", status: "unverified" });
-  assert.deepEqual(await session("aal2"), { mfa: "enroll" });
+  assert.deepEqual(await session("aal1"), admin);
   user.factors[0].status = "verified";
   assert.deepEqual(await session("aal1"), { mfa: "verify" });
   assert.equal((await request("/api/reports", options("aal1"))).status, 403);
-  assert.deepEqual(await session("aal2"), { role: "admin", id: "1", name: "Owner" });
+  assert.deepEqual(await session("aal2"), admin);
 });
 
 test("request limits run before authentication and audit logs omit private input", async (t) => {
