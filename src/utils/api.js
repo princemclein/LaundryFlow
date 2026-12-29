@@ -29,7 +29,7 @@ export async function passwordAuth() {
   }).auth;
 }
 
-const apiBase = import.meta.env?.VITE_API_URL || 'http://localhost:5000';
+const apiBase = import.meta.env?.DEV ? (import.meta.env.VITE_API_URL || 'http://localhost:5000') : '';
 
 export async function api(path, { method = 'GET', body, signal, accessToken } = {}) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
