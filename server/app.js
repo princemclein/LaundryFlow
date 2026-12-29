@@ -1,4 +1,5 @@
 const { createAuth, requireAccount } = require("./auth");
+const { apiSecurity } = require("./security");
 const analytics = require("./routes/analytics");
 const express = require("express");
 const cors = require("cors");
@@ -14,12 +15,14 @@ function createApp(
   pool,
   clientOrigin = "http://localhost:5173",
   auth = createAuth(pool),
+  security = apiSecurity(pool),
 ) {
   const app = express();
   app.locals.db = pool;
   app.locals.invite = auth.invite;
   app.disable("x-powered-by");
   app.use(cors({ origin: clientOrigin }));
+  app.use("/api", security);
   app.use(express.json());
 
   app.get("/", (req, res) => {
