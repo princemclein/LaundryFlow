@@ -54,9 +54,9 @@ export default function StaffLayout({
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden lg:flex lg:h-screen lg:overflow-hidden">
-      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-4 py-4 sm:px-5 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
-        <div className="flex items-center justify-between gap-3">
+    <div className="min-h-screen w-full overflow-x-clip lg:flex lg:h-screen lg:overflow-hidden">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface px-4 py-4 sm:px-5 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:max-h-dvh lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+        <div className="flex shrink-0 items-center justify-between gap-3">
           <a
             href="/staff/dashboard"
             aria-label="LaundryFlow staff dashboard"
@@ -83,7 +83,7 @@ export default function StaffLayout({
 
         <div
           id="staff-navigation-menu"
-          className={`${mobileMenuOpen ? 'block' : 'hidden'} md:mt-4 lg:flex lg:flex-1 lg:flex-col`}
+          className={`${mobileMenuOpen ? 'block' : 'hidden'} max-lg:overflow-y-auto max-lg:overscroll-contain md:mt-4 lg:flex lg:flex-1 lg:flex-col`}
         >
           <nav aria-label="Staff navigation" className="mt-6 lg:mt-10">
             <p className="mb-2 hidden px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted md:block">
