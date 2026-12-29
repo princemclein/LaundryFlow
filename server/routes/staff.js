@@ -1,5 +1,4 @@
 const router = require("express").Router();
-const { validateStaffForm } = require("../../src/utils/validateStaffForm.js");
 
 const fields = `staff_id AS id, full_name AS name, coalesce(email, '') AS email,
   CASE WHEN is_active THEN 'Active' ELSE 'Deactivated' END AS status,
@@ -21,6 +20,7 @@ router.get("/", async (req, res) => {
 });
 
 async function saveStaff(req, res) {
+  const { validateStaffForm } = await import("../../src/utils/validateStaffForm.js");
   const { name, email } = req.body ?? {};
   const errors = validateStaffForm({ name, email });
   if (Object.keys(errors).length) {
