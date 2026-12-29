@@ -1,16 +1,17 @@
 const router = require("express").Router();
-const { pricingUnits, validateServiceForm } = require("../../src/utils/validateServiceForm.js");
+const loadServiceForm = () => import("../../src/utils/validateServiceForm.js");
 
 const fields = `service_id AS id, service_name AS name, coalesce(description, '') AS description,
   price, pricing_unit, is_active AS "isAvailable"`;
 
-function formatService({ pricing_unit, price, ...service }) {
+function formatService({ pricing_unit, price, ...service }, pricingUnits) {
   return { ...service, price: Number(price), pricingUnit: pricingUnits[pricing_unit] };
 }
 
-function sendService(res, row, status = 200) {
+async function sendService(res, row, status = 200) {
   if (!row) return res.status(404).json({ message: "Service not found." });
-  res.status(status).json(formatService(row));
+  const { pricingUnits } = await loadServiceForm();
+  res.status(status).json(formatService(row, pricingUnits));
 }
 
 router.param("id", (req, res, next, id) => {
@@ -25,17 +26,19 @@ router.get("/", async (req, res) => {
   const { rows } = await req.app.locals.db.query(
     `SELECT ${fields} FROM public.services ${filter} ORDER BY service_id DESC`,
   );
-  res.json(rows.map(formatService));
+  const { pricingUnits } = await loadServiceForm();
+  res.json(rows.map(row => formatService(row, pricingUnits)));
 });
 
 router.get("/:id", async (req, res) => {
   const { rows } = await req.app.locals.db.query(
     `SELECT ${fields} FROM public.services WHERE service_id = $1`, [req.params.id],
   );
-  sendService(res, rows[0]);
+  return sendService(res, rows[0]);
 });
 
 async function saveService(req, res) {
+  const { pricingUnits, validateServiceForm } = await loadServiceForm();
   const { name, description, price, pricingUnit, isAvailable } = req.body ?? {};
   const errors = validateServiceForm({ name, description, price, pricingUnit, isAvailable });
   if (Object.keys(errors).length) {
@@ -57,7 +60,7 @@ async function saveService(req, res) {
         VALUES ($1, $2, $3, $4, coalesce($5, true)) RETURNING ${fields}`,
       values,
     );
-  sendService(res, rows[0], id ? 200 : 201);
+  return sendService(res, rows[0], id ? 200 : 201);
 }
 
 router.post("/", saveService);
@@ -71,7 +74,7 @@ router.patch("/:id/availability", async (req, res) => {
     `UPDATE public.services SET is_active = $1 WHERE service_id = $2 RETURNING ${fields}`,
     [isAvailable, req.params.id],
   );
-  sendService(res, rows[0]);
+  return sendService(res, rows[0]);
 });
 
 module.exports = router;
