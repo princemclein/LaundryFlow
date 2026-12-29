@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Pagination from '../../common/components/Pagination';
 import { manilaTime, peso, useAnalytics } from '../../utils/useAnalytics';
 
 const dateRanges = [
@@ -83,7 +84,7 @@ export default function ReportsPage() {
 
       {custom && (!startDate || !endDate) ? (
         <p className="text-sm text-muted">Choose both dates to view the report.</p>
-      ) : !invalidDateRange && <ReportResults path={path} />}
+      ) : !invalidDateRange && <ReportResults key={path} path={path} />}
     </main>
   );
 }
@@ -108,7 +109,9 @@ function Bars({ rows, currency = false }) {
 }
 
 function ReportResults({ path }) {
-  const { data, error } = useAnalytics(path);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
+  const { data, error, loading } = useAnalytics(`${path}&page=${page}&pageSize=${pageSize}`, { keepPreviousData: true });
   if (!data) return <p role={error ? 'alert' : 'status'}>{error || 'Loading report…'}</p>;
   const summaries = [
     ['Total Sales', peso(data.sales), 'Payments received'],
@@ -203,7 +206,7 @@ function ReportResults({ path }) {
           <div className="p-5">
             <h2 className="text-base font-semibold">Recent Sales</h2>
             <p className="mt-1 text-sm text-muted">
-              Recent recorded transactions for the selected period.
+              {loading ? 'Loading sales…' : 'Recorded transactions for the selected period, newest first.'}
             </p>
           </div>
           <div className="@container">
@@ -233,6 +236,21 @@ function ReportResults({ path }) {
               </tbody>
             </table>
           </div>
+          <fieldset disabled={loading} aria-busy={loading} className="min-w-0">
+            <Pagination
+              ariaLabel="Recent sales pagination"
+              currentPage={data.page}
+              itemCount={data.saleCount}
+              itemLabel="payments"
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              pageCount={data.pageCount}
+              pageSize={data.pageSize}
+            />
+          </fieldset>
         </section>
       </div>
     </>
