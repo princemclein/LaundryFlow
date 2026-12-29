@@ -16,7 +16,7 @@ export async function requestRecovery(email) {
   }
 }
 
-export async function savePassword({ link, current, password }) {
+export async function savePassword({ link, current, password, verifyFactor }) {
   // Invite and recovery credentials never replace a signed-in browser session.
   const auth = await passwordAuth();
   let updated = false;
@@ -34,7 +34,12 @@ export async function savePassword({ link, current, password }) {
       session = data.session;
       if (!session || session.user.id !== user.id) throw new Error('Could not verify the current password.');
     }
-    await api('session', { accessToken: session.access_token });
+    const profile = await api('session', { accessToken: session.access_token });
+    if (profile.mfa === 'verify') {
+      const accessToken = await verifyFactor(auth);
+      const verified = await api('session', { accessToken });
+      if (verified.role !== 'admin') throw new Error('Two-step verification is required.');
+    }
     const { error } = await auth.updateUser(link ? { password } : { password, current_password: current });
     if (error) throw new Error('Password update failed. Choose a different password and request a fresh link if needed.');
     updated = true;
