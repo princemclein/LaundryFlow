@@ -32,6 +32,8 @@ async function checkDatabase(pool) {
     SELECT o.tracking_number, s.outstanding_balance
     FROM public.orders o
     JOIN public.order_payment_summary s USING (order_id)
+      CROSS JOIN laundryflow_private.request_limits
+      CROSS JOIN laundryflow_private.session_activity
     LIMIT 0
   `);
 }
