@@ -13,6 +13,8 @@ test('password policy accepts long matching passphrases and rejects truncated in
 });
 
 test('only invite and recovery links can start password setup', () => {
+  assert.deepEqual(routeFromLocation('/', '#access_token=unused&refresh_token=unused&type=invite'),
+    { page: 'set-password', link: null });
   const token = 'a'.repeat(32);
   for (const type of ['invite', 'recovery']) {
     assert.deepEqual(routeFromLocation('/set-password', `#type=${type}&token_hash=${token}`).link,
