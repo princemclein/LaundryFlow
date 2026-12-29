@@ -6,6 +6,9 @@ export function pageFromHash(hash) {
 }
 
 export function routeFromLocation(pathname, hash = '') {
+  if (/(?:^#|&)(?:access_token|refresh_token)=/.test(hash)) {
+    return { page: 'set-password', link: null };
+  }
   if (pathname === '/forgot-password') return { page: 'forgot-password' };
   if (pathname === '/change-password') return { page: 'change-password' };
   if (pathname === '/set-password') {
