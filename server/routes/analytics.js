@@ -67,7 +67,10 @@ function validDate(value) {
 }
 
 router.get("/reports", async (req, res) => {
-  const { range = "month", start, end } = req.query;
+  const { range = "month", start, end, page = "1", pageSize = "5" } = req.query;
+  if (typeof page !== "string" || !/^[1-9]\d{0,8}$/.test(page) || !["5", "10", "20", "50"].includes(pageSize)) {
+    return res.status(400).json({ message: "Choose a valid sales page and page size." });
+  }
   if (!["today", "week", "month", "custom"].includes(range)
     || (range === "custom" && (!validDate(start) || !validDate(end) || start > end))) {
     return res.status(400).json({ message: "Choose a valid report date range." });
@@ -95,20 +98,27 @@ router.get("/reports", async (req, res) => {
       FROM orders_in_range o JOIN public.order_items i USING (order_id)
       JOIN public.services s USING (service_id) WHERE o.status <> 'cancelled'
       GROUP BY s.service_id
+    ), sale_count AS (
+      SELECT count(*)::int AS total FROM sales
     ), recent AS (
       SELECT coalesce(nullif(payment_reference, ''), payment_id::text) AS reference,
         tracking_number AS "trackingNumber", paid_at AS "paidAt", amount_paid AS amount, payment_id::text AS id
-      FROM sales ORDER BY paid_at DESC, payment_id DESC LIMIT 5
+      FROM sales ORDER BY paid_at DESC, payment_id DESC
+      LIMIT $4 OFFSET LEAST($5::bigint, (SELECT ((total - 1) / $4::bigint) * $4 FROM sale_count))
     )
     SELECT count(*)::int AS orders, count(*) FILTER (WHERE status = 'released')::int AS completed,
       coalesce(sum(outstanding_balance) FILTER (WHERE status <> 'cancelled'), 0) AS outstanding,
       (SELECT coalesce(sum(amount_paid), 0) FROM sales) AS sales,
+      (SELECT total FROM sale_count) AS "saleCount",
       (SELECT json_object_agg(status, n) FROM (SELECT status, count(*) n FROM orders_in_range GROUP BY status) counts) AS counts,
       (SELECT json_agg(d ORDER BY day) FROM (SELECT day, sum(amount_paid) AS amount FROM sales GROUP BY day) d) AS daily,
       (SELECT json_agg(services ORDER BY billed DESC, name) FROM services) AS services,
       (SELECT json_agg(recent ORDER BY "paidAt" DESC, id::bigint DESC) FROM recent) AS recent
-    FROM orders_in_range`, [range, range === "custom" ? start : null, range === "custom" ? end : null]);
-  res.json({ ...report, sales: Number(report.sales), outstanding: Number(report.outstanding),
+    FROM orders_in_range`, [range, range === "custom" ? start : null, range === "custom" ? end : null,
+      Number(pageSize), (Number(page) - 1) * Number(pageSize)]);
+  const pageCount = Math.max(1, Math.ceil(report.saleCount / Number(pageSize)));
+  res.json({ ...report, page: Math.min(Number(page), pageCount), pageCount, pageSize: Number(pageSize),
+    sales: Number(report.sales), outstanding: Number(report.outstanding),
     counts: statusCounts(report.counts), daily: report.daily ?? [],
     services: report.services ?? [], recent: report.recent ?? [] });
 });
