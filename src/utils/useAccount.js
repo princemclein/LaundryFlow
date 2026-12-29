@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, getAuth } from './api.js';
+import { clearActivity, watchActivity } from './inactivity.js';
 
 export async function signInWithPassword(client, email, password) {
   const { data, error } = await client.signInWithPassword({ email: email.trim(), password });
@@ -37,6 +38,7 @@ export function useAccount(isPublic) {
     const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
       setToken(session?.access_token ?? null);
       if (!session) {
+        clearActivity();
         if (event === 'SIGNED_OUT' && window.location.pathname === '/change-password') {
           setMessage('Sign in again to continue.');
         }
@@ -56,6 +58,24 @@ export function useAccount(isPublic) {
       window.removeEventListener('session-expired', expire);
     };
   }, [auth, isPublic]);
+
+  const signedIn = Boolean(token);
+  useEffect(() => {
+    if (!signedIn || !auth) return;
+    return watchActivity({
+      expire() {
+        setToken(null);
+        setAccount(null);
+        setMessage('Signed out after 30 minutes of inactivity.');
+        void auth.signOut({ scope: 'local' });
+      },
+      heartbeat() {
+        api('session').catch(() => {
+          // The API dispatches session-expired on 401. A network failure can retry on later input.
+        });
+      },
+    });
+  }, [auth, signedIn]);
 
   useEffect(() => {
     if (isPublic || !auth || !token) return;
@@ -77,6 +97,7 @@ export function useAccount(isPublic) {
     setMessage('');
     const client = auth ?? await getAuth();
     const accessToken = await signInWithPassword(client, email, password);
+    clearActivity();
     // The initial config request may have failed before the listener was attached.
     setAuth(client);
     setToken(accessToken);
@@ -95,5 +116,5 @@ export function useAccount(isPublic) {
   }
 
   const checkingAccess = account === null && token;
-  return { account: checkingAccess ? undefined : account, message, signIn, signOut };
+  return { account: checkingAccess ? undefined : account, message, signIn, signOut, auth, onVerified: setToken };
 }
