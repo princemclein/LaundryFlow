@@ -47,24 +47,41 @@ function createAuth(
       if (!user.id || !user.email_confirmed_at || !user.email) return null;
 
       // Only read the session ID after Supabase has authenticated this access token.
-      const { session_id } = JSON.parse(
+      const { session_id, aal } = JSON.parse(
         Buffer.from(token.split(".")[1], "base64url").toString(),
       );
       if (!session_id) return null;
       const { rows } = await pool.query(
-        `SELECT a.admin_id, s.staff_id, coalesce(a.full_name, s.full_name) AS name
+        `WITH eligible AS (
+         SELECT session.id, session.created_at, a.admin_id, s.staff_id,
+           coalesce(a.full_name, s.full_name) AS name
          FROM auth.sessions session
          JOIN auth.users u ON u.id = session.user_id
          LEFT JOIN public.admins a ON a.auth_user_id = u.id
          LEFT JOIN public.staff s ON s.is_active AND s.auth_user_id = u.id AND lower(btrim(s.email)) = lower(u.email)
          WHERE session.id = $1 AND u.id = $2 AND u.email_confirmed_at IS NOT NULL
-           AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until <= now())`,
+           AND (session.not_after IS NULL OR session.not_after > now())
+           AND (a.admin_id IS NOT NULL OR s.staff_id IS NOT NULL)
+           AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until <= now())
+        ), active AS (
+          INSERT INTO laundryflow_private.session_activity AS activity (session_id, last_seen)
+          SELECT e.id, now() FROM eligible e
+          LEFT JOIN laundryflow_private.session_activity prior ON prior.session_id = e.id
+          WHERE coalesce(prior.last_seen, e.created_at) > now() - interval '30 minutes'
+          ON CONFLICT (session_id) DO UPDATE SET last_seen = greatest(activity.last_seen, excluded.last_seen)
+          WHERE activity.last_seen > now() - interval '30 minutes'
+          RETURNING session_id
+        )
+        SELECT admin_id, staff_id, name FROM eligible JOIN active ON active.session_id = eligible.id`,
         [session_id, user.id],
       );
       const account = rows[0];
       if (!account) return null;
-      if (account.admin_id)
+      if (account.admin_id) {
+        const enrolled = user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
+        if (!enrolled || aal !== "aal2") return { mfa: enrolled ? "verify" : "enroll" };
         return { role: "admin", id: account.admin_id, name: account.name };
+      }
       if (account.staff_id)
         return { role: "staff", id: account.staff_id, name: account.name };
       return null;
@@ -110,10 +127,8 @@ function requireAccount(auth) {
         message:
           "Session expired or account inactive. Sign in again or contact the shop admin.",
       });
-    if (
-      req.account.role !== "admin" &&
-      !(req.account.role === "staff" && staffAccess(req))
-    ) {
+    if (req.account.mfa && req.method === "GET" && req.path === "/session") return next();
+    if (req.account.role !== "admin" && !(req.account.role === "staff" && staffAccess(req))) {
       return res
         .status(403)
         .json({ message: "You do not have access to this page." });
