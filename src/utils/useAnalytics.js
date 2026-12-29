@@ -7,7 +7,7 @@ const timestamp = new Intl.DateTimeFormat('en-PH', {
 });
 export const manilaTime = (value) => timestamp.format(new Date(value));
 
-export function useAnalytics(path) {
+export function useAnalytics(path, { keepPreviousData = false } = {}) {
   const [result, setResult] = useState({});
   useEffect(() => {
     const controller = new AbortController();
@@ -17,5 +17,6 @@ export function useAnalytics(path) {
       .catch((err) => { if (!signal.aborted) setResult({ path, error: err.message }); });
     return () => controller.abort();
   }, [path]);
-  return result.path === path ? result : {};
+  if (result.path === path) return result;
+  return keepPreviousData ? { data: result.data, loading: true } : {};
 }
