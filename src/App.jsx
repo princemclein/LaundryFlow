@@ -109,7 +109,7 @@ export default function App() {
   }, [isPublicTracking, isStaffPage, account, passwordPage]);
 
   if (!emailPage && !isPublicTracking && account?.mfa) {
-    return <Authenticator auth={auth} mode={account.mfa} onVerified={onVerified} onCancel={signOut} />;
+    return <Authenticator auth={auth} onVerified={onVerified} onCancel={signOut} />;
   }
   if (emailPage || (passwordPage && account)) {
     return <PasswordPage key={route.page} route={route} theme={theme} account={account} />;
