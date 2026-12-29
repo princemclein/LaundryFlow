@@ -2,11 +2,25 @@ import { createClient } from '@supabase/supabase-js';
 
 let client;
 
+function tabAuthOptions(url) {
+  const project = new URL(url).hostname.split('.')[0];
+  // Retire the old shared session without copying it into newly opened tabs.
+  localStorage.removeItem(`sb-${project}-auth-token`);
+  // Supabase also uses storageKey as the cross-tab BroadcastChannel name.
+  const tabKey = `laundryflow-${project}-tab`;
+  let id = sessionStorage.getItem(tabKey);
+  if (!id) {
+    id = crypto.randomUUID();
+    sessionStorage.setItem(tabKey, id);
+  }
+  return { storage: sessionStorage, storageKey: `${tabKey}-${id}`, detectSessionInUrl: false };
+}
+
 export async function getAuth() {
   if (!client) {
     const { url, key } = await api('auth/config');
     client ??= createClient(url, key, {
-      auth: { detectSessionInUrl: false },
+      auth: tabAuthOptions(url),
       global: {
         fetch: (input, options) => fetch(input, {
           ...options, signal: options?.signal ?? AbortSignal.timeout(20000),
