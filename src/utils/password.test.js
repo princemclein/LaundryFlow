@@ -28,6 +28,7 @@ test('only invite and recovery links can start password setup', () => {
 test('invitation and recovery verify shop access before changing a password', async t => {
   const calls = [];
   let allowed = true;
+  let admin = false;
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const path = new URL(input, 'https://shop.example.test').pathname;
     if (path === '/api/auth/config') {
@@ -41,13 +42,18 @@ test('invitation and recovery verify shop access before changing a password', as
       });
     }
     if (path === '/api/session') {
+      if (admin) {
+        return Response.json(options.headers.Authorization === 'Bearer elevated'
+          ? { role: 'admin' } : { mfa: 'verify' });
+      }
       assert.equal(options.headers.Authorization, 'Bearer test-access');
       return allowed ? Response.json({ role: 'staff' }) : Response.json({ message: 'Inactive' }, { status: 401 });
     }
     if (path === '/auth/v1/user') assert.equal(options.method, 'PUT');
     return Response.json({});
   });
-  const save = type => savePassword({
+  const save = (type, verifyFactor) => savePassword({
+    verifyFactor,
     link: { type, token_hash: 'a'.repeat(64) }, password: 'a sample passphrase',
   });
   for (const type of ['invite', 'recovery']) {
@@ -56,5 +62,11 @@ test('invitation and recovery verify shop access before changing a password', as
   }
   allowed = false;
   await assert.rejects(save('invite'), /Inactive/);
-  assert.deepEqual(calls, ['/auth/v1/verify', '/api/session', '/auth/v1/logout']);
+  assert.deepEqual(calls.splice(0), ['/auth/v1/verify', '/api/session', '/auth/v1/logout']);
+  admin = true;
+  await assert.rejects(save('recovery', async () => 'insufficient'), /Two-step verification/);
+  assert.ok(!calls.includes('/auth/v1/user'));
+  calls.length = 0;
+  await save('recovery', async () => 'elevated');
+  assert.deepEqual(calls, ['/auth/v1/verify', '/api/session', '/api/session', '/auth/v1/user', '/auth/v1/logout']);
 });
