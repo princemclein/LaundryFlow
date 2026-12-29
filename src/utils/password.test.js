@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validatePassword } from './password.js';
+import { savePassword, validatePassword } from './password.js';
 import { routeFromLocation } from './pageFromHash.js';
 
 test('password policy accepts long matching passphrases and rejects truncated input', () => {
@@ -23,4 +23,38 @@ test('only invite and recovery links can start password setup', () => {
   for (const fragment of ['', '#type=invite', '#access_token=unused', `#type=signup&token_hash=${token}`]) {
     assert.equal(routeFromLocation('/set-password', fragment).link, null);
   }
+});
+
+test('invitation and recovery verify shop access before changing a password', async t => {
+  const calls = [];
+  let allowed = true;
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const path = new URL(input, 'https://shop.example.test').pathname;
+    if (path === '/api/auth/config') {
+      return Response.json({ url: 'https://shop.supabase.co', key: 'test' });
+    }
+    calls.push(path);
+    if (path === '/auth/v1/verify') {
+      return Response.json({
+        access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600,
+        user: { id: 'test-user' },
+      });
+    }
+    if (path === '/api/session') {
+      assert.equal(options.headers.Authorization, 'Bearer test-access');
+      return allowed ? Response.json({ role: 'staff' }) : Response.json({ message: 'Inactive' }, { status: 401 });
+    }
+    if (path === '/auth/v1/user') assert.equal(options.method, 'PUT');
+    return Response.json({});
+  });
+  const save = type => savePassword({
+    link: { type, token_hash: 'a'.repeat(64) }, password: 'a sample passphrase',
+  });
+  for (const type of ['invite', 'recovery']) {
+    await save(type);
+    assert.deepEqual(calls.splice(0), ['/auth/v1/verify', '/api/session', '/auth/v1/user', '/auth/v1/logout']);
+  }
+  allowed = false;
+  await assert.rejects(save('invite'), /Inactive/);
+  assert.deepEqual(calls, ['/auth/v1/verify', '/api/session', '/auth/v1/logout']);
 });
