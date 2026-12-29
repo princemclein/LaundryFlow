@@ -56,7 +56,7 @@ export default function PasswordPage({ route, theme, account }) {
   }
 
   if (challenge) {
-    return <Authenticator auth={challenge.auth} mode="verify" onVerified={challenge.resolve} onCancel={challenge.cancel} />;
+    return <Authenticator auth={challenge.auth} onVerified={challenge.resolve} onCancel={challenge.cancel} />;
   }
 
   return (
