@@ -1,5 +1,6 @@
 import PasswordPage from './common/components/PasswordPage';
 import Login from './common/components/Login';
+import Authenticator from './common/components/Authenticator';
 import { useAccount } from './utils/useAccount';
 import { useAnalytics, peso } from './utils/useAnalytics';
 import { useEffect, useState } from 'react';
@@ -86,11 +87,11 @@ export default function App() {
   const isStaffPage = route.page.startsWith('staff-');
   const emailPage = route.page === 'set-password' || route.page === 'forgot-password';
   const passwordPage = emailPage || route.page === 'change-password';
-  const { account, message, signIn, signOut } = useAccount(isPublicTracking || emailPage);
+  const { account, message, signIn, signOut, auth, onVerified } = useAccount(isPublicTracking || emailPage);
   useEffect(() => {
     if (route.page === 'set-password') window.history.replaceState({}, '', '/set-password');
   }, [route]);
-  const redirect = account && !isPublicTracking && !passwordPage && (
+  const redirect = account && !account.mfa && !isPublicTracking && !passwordPage && (
     window.location.pathname === '/login' || isStaffPage !== (account.role === 'staff')
   );
   useEffect(() => {
@@ -107,6 +108,9 @@ export default function App() {
         : 'Laundry Flow | Admin Dashboard';
   }, [isPublicTracking, isStaffPage, account, passwordPage]);
 
+  if (!emailPage && !isPublicTracking && account?.mfa) {
+    return <Authenticator auth={auth} mode={account.mfa} onVerified={onVerified} onCancel={signOut} />;
+  }
   if (emailPage || (passwordPage && account)) {
     return <PasswordPage key={route.page} route={route} theme={theme} account={account} />;
   }
