@@ -630,8 +630,8 @@ test("verified identities are checked against current database access on every r
 test("staff invitations require an admin and use only the stored recipient", async (t) => {
   const invite = t.mock.fn(async () => ({ id: "auth-id" }));
   const query = t.mock.fn(async (sql, params) => {
-    if (params.length === 1) return { rows: [{ email: "team@example.test" }] };
-    assert.deepEqual(params, ["auth-id", "8", "team@example.test"]);
+    if (params.length === 1) return { rows: [{ email: "team@example.test", auth_user_id: null }] };
+    assert.deepEqual(params, ["auth-id", "8", "team@example.test", null]);
     return { rows: [{ id: "8", linked: true }] };
   });
   let role = "staff";
@@ -649,6 +649,23 @@ test("staff invitations require an admin and use only the stored recipient", asy
   query.mock.mockImplementation(async () => ({ rows: [] }));
   assert.equal((await request("/api/staff/8/invite", body)).status, 409);
   assert.equal(invite.mock.callCount(), 1);
+});
+
+test("a renewed invitation checks the original staff identity before saving a replacement", async (t) => {
+  const query = t.mock.fn(async (_sql, params) => {
+    if (params.length === 1) {
+      return { rows: [{ email: "team@example.test", auth_user_id: "previous" }] };
+    }
+    assert.deepEqual(params, ["replacement", "8", "team@example.test", "previous"]);
+    return { rows: [] };
+  });
+  const request = await start(t, { query }, {
+    invite: async () => ({ id: "replacement" }),
+    verify: async () => ({ role: "admin" }),
+  });
+  const response = await request("/api/staff/8/invite", { method: "POST" });
+  assert.equal(response.status, 409);
+  assert.equal(query.mock.callCount(), 2);
 });
 
 test("invitation credentials stay server-side and mismatched identities are rejected", async (t) => {
