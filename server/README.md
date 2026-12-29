@@ -5,7 +5,7 @@ Use Node.js 22.12+ and run these commands from the repository root.
 1. Install dependencies with `npm ci --prefix server`.
 2. If `server/.env` is missing, copy `server/.env.example` to `server/.env`.
 3. In the LaundryFlow project, open **Connect** and copy the [Supabase Session pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) into `DATABASE_URL`. Replace the password placeholder with the URL-encoded database password. Keep credentials in the server environment only.
-4. Run `npm --prefix server run db:check`. It checks read access to the orders table and payment summary view without fetching records.
+4. Apply [database/security.sql](../database/security.sql) before starting the updated API. Run `npm --prefix server run db:check` to check the orders table, payment summary and private security tables without fetching records.
 5. Run `npm --prefix server run dev` for watch mode or `npm --prefix server start` for normal startup. Restart after editing the environment file.
 
 The default API port is 5000 and the default frontend origin is `http://localhost:5173`.
@@ -63,6 +63,16 @@ Deploy the repository root as a Vite project. Keep the install command from `ver
 1. Set the Vercel Production environment variables `DATABASE_URL` (Supabase pooler), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. Keep secrets out of the frontend and preview deployments.
 2. Set `CLIENT_ORIGIN` and the Supabase Auth Site URL to the same stable HTTPS origin without a trailing slash. Use that hostname for sign-in. Configure both email templates above.
 3. Redeploy and check that `/api/auth/config` returns JSON, `/api/health/db` reports CONNECTED, and `/set-password` loads the app. If an earlier invite already confirmed the account, use Forgot password to request a new link.
+
+### Security and monitoring
+
+- Enable TOTP enrollment and verification in Supabase Auth before deploying. Admins should enroll promptly in a trusted browser. The API requires a verified authenticator and an AAL2 token for admin operations. Until then, the session endpoint returns only the required enrollment or verification step. See [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp).
+- Keep a secured backup of the authenticator using its supported backup feature. If a device is lost, a trusted Supabase project owner must verify the administrator's identity, revoke affected sessions and reset the lost factor before re-enrollment. A password reset alone does not grant admin access.
+- The API enforces a 30-minute inactivity limit against the Supabase session ID. An older session with no activity record may need to sign in again after rollout. Active tabs send a session check on input at most once every five minutes in addition to normal API traffic.
+- Apply the private schema using the trusted database owner. The backend needs read and write access to both tables. Keep this schema out of the Data API. Request counters use a hash of the address and request group. Stale counters and activity records are periodically pruned.
+- Per IP per calendar minute, the API accepts 30 public tracking requests, 10 invitations and 180 other requests. The process health endpoint is exempt. Excess requests return HTTP 429 with `Retry-After`. Supabase handles direct sign-in, verification and recovery requests separately. Review [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits) there.
+- Search Vercel runtime logs for `laundryflow.security` to review session checks, writes and failures. Investigate repeated 401, 403, 429 or 5xx responses alongside Supabase Auth logs. Application events omit request bodies, tokens, raw addresses and tracking numbers. Platform request logs have separate retention and access controls. External alerting and archival require a separate log destination.
+- The production headers in `vercel.json` allow scripts from this site and connections to this project’s Supabase origin. Update `connect-src` if changing projects. Check the deployed response headers after each configuration change.
 
 ## Orders, payments and tracking
 
