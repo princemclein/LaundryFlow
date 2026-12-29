@@ -37,20 +37,34 @@ The API checks the bearer token with Supabase Auth and looks up the session, con
 Invite user
 
 ```html
-<a href="{{ .SiteURL }}/set-password#type=invite&amp;token_hash={{ .TokenHash }}">Set up your staff password</a>
+<a
+  href="{{ .SiteURL }}/set-password#type=invite&amp;token_hash={{ .TokenHash }}"
+  >Set up your staff password</a
+>
 ```
 
 Reset password
 
 ```html
-<a href="{{ .SiteURL }}/set-password#type=recovery&amp;token_hash={{ .TokenHash }}">Reset your password</a>
+<a
+  href="{{ .SiteURL }}/set-password#type=recovery&amp;token_hash={{ .TokenHash }}"
+  >Reset your password</a
+>
 ```
 
 The app removes the fragment from the address bar and submits the token to Supabase only when the form is submitted. Refreshing the page clears the token. Reopen the email or request a fresh link. Signed-in users can choose **Change password** in the account menu. Customers have no accounts and continue to use public tracking.
 
+## Vercel deployment
+
+Deploy the repository root as a Vite project. Keep the install command from `vercel.json` so both dependency sets are installed. The production frontend uses the same site's `/api` routes. Only the Vite development server uses `VITE_API_URL`.
+
+1. Set the Vercel Production environment variables `DATABASE_URL` (Supabase pooler), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. Keep secrets out of the frontend and preview deployments.
+2. Set `CLIENT_ORIGIN` and the Supabase Auth Site URL to the same stable HTTPS origin without a trailing slash. Use that hostname for sign-in. Configure both email templates above.
+3. Redeploy and check that `/api/auth/config` returns JSON, `/api/health/db` reports CONNECTED, and `/set-password` loads the app. If an earlier invite already confirmed the account, use Forgot password to request a new link.
+
 ## Orders, payments and tracking
 
-- `GET /api/orders` lists orders. `GET /api/orders/:number` includes services, payments and status history. These routes use the same local access checks as other management routes.
+- `GET /api/orders` lists orders. `GET /api/orders/:number` includes services, payments and status history. These routes use the same access checks as other management routes.
 - `GET /api/payments` lists recorded transactions newest first. The Payments page filters the table by search, payment method and inclusive Manila dates. Summary cards cover all recorded payments and transactions. Outstanding balances count each non-cancelled order once, including orders with no payments.
 - `POST /api/orders` takes `customerId` and `items` with `serviceId`, `quantity`, displayed `price` and pricing `unit` (the database enum). Optional fields are `estimatedCompletion` (YYYY-MM-DD in Manila), `amountPaid` and `paymentMethod` (Cash or GCash). The server checks current rates and saves the order in one transaction.
 - `POST /api/orders/:number/payments` takes `amount` and `method`. `PATCH /api/orders/:number/status` takes `status` and requires `confirmBalance: true` for release with money due. Both require `previousStatus` and `balance` from the latest order details.
