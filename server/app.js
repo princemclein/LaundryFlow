@@ -10,7 +10,11 @@ const services = require("./routes/services");
 const customers = require("./routes/customers");
 const settings = require("./routes/settings");
 
-function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAuth(pool)) {
+function createApp(
+  pool,
+  clientOrigin = "http://localhost:5173",
+  auth = createAuth(pool),
+) {
   const app = express();
   app.locals.db = pool;
   app.locals.invite = auth.invite;
@@ -35,13 +39,18 @@ function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAu
   });
   app.get("/api/tracking/:number", async (req, res) => {
     res.set("Cache-Control", "no-store");
-    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    if (!pool)
+      return res.status(503).json({ message: "Database unavailable." });
     const order = await trackOrder(pool, req.params.number.toUpperCase());
-    if (!order) return res.status(404).json({ message: "Order not found. Check your tracking number." });
+    if (!order)
+      return res
+        .status(404)
+        .json({ message: "Order not found. Check your tracking number." });
     res.json(order);
   });
   app.get("/api/pickup-instructions", async (req, res) => {
-    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    if (!pool)
+      return res.status(503).json({ message: "Database unavailable." });
     const { rows } = await pool.query(
       "SELECT pickup_instructions FROM public.business_settings WHERE id = 1",
     );
@@ -50,19 +59,33 @@ function createApp(pool, clientOrigin = "http://localhost:5173", auth = createAu
 
   app.get("/api/auth/config", (req, res) => {
     res.set("Cache-Control", "no-store");
-    if (!auth.config) return res.status(503).json({ message: "Sign-in setup is incomplete. Configure Supabase Auth on the server." });
+    if (!auth.config)
+      return res
+        .status(503)
+        .json({
+          message:
+            "Sign-in setup is incomplete. Configure Supabase Auth on the server.",
+        });
     res.json({ url: auth.config.url, key: auth.config.key });
   });
 
   app.use("/api", (req, res, next) => {
-    const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
-      && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname)
-      && !req.get("x-forwarded-for") && !req.get("forwarded");
+    const hosted =
+      clientOrigin.startsWith("https://") &&
+      req.hostname === new URL(clientOrigin).hostname;
+    const local =
+      ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.socket.remoteAddress,
+      ) &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname) &&
+      !req.get("x-forwarded-for") &&
+      !req.get("forwarded");
     const origin = req.get("origin");
-    if (!local || (origin && origin !== clientOrigin)) {
-      return res.status(403).json({ message: "Local access only." });
+    if ((!local && !hosted) || (origin && origin !== clientOrigin)) {
+      return res.status(403).json({ message: "Request origin not allowed." });
     }
-    if (!pool) return res.status(503).json({ message: "Database unavailable." });
+    if (!pool)
+      return res.status(503).json({ message: "Database unavailable." });
     res.set("Cache-Control", "no-store");
     next();
   });
