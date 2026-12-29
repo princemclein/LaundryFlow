@@ -129,6 +129,27 @@ These may be considered for future development.
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
 </p>
 
+## Running LaundryFlow
+
+Use Node.js 22.12 or newer. For a new database, apply the [fresh installation schema](database/laundryflow_schema.sql) once. Follow the [API and authentication setup](server/README.md) for existing installations and server configuration.
+
+1. Start the API in one terminal with `npm ci --prefix server` followed by `npm --prefix server run dev`.
+2. Start the frontend in another terminal with `npm ci` followed by `npm run dev`.
+3. Open [Sign in](http://localhost:5173/login) for admin or staff access. Customers can use [Track order](http://localhost:5173/track) without an account.
+
+Use separate fresh tabs to sign in as admin and staff. Each tab keeps its own session across refreshes. Duplicating an existing tab can copy its session.
+
+## MVP release checks
+
+Run `node --test`, `npm run lint`, and `npm run build` from the repository root. The automated tests simulate authentication and do not send email. Run [the SQL checks](database/mvp.test.sql) on a separate test database loaded with the fresh schema.
+
+Before releasing, use a test shop and inbox to verify these workflows.
+
+- Invite a staff member, set a password from the latest email, sign in, then test password recovery. Deactivate the staff member and confirm the next private request is denied. Reactivate and sign in again.
+- Sign in as admin and staff in separate tabs. Verify that signing out of one leaves the other active and staff cannot access admin reports.
+- Register a customer, receive an order priced by weight, record a partial payment, then collect the balance. Follow the order through processing, pickup and release. Compare the order details, payment history and Manila-date report totals.
+- Scan the QR code on a phone. Confirm that tracking shows progress, balance and pickup instructions without contact details. Check both mobile menus while scrolling and page through Recent Sales.
+
 ## Developer
 
 **Prince Mclein Gonzales**
