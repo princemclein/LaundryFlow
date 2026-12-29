@@ -131,13 +131,15 @@ These may be considered for future development.
 
 ## Running LaundryFlow
 
-Use Node.js 22.12 or newer. For a new database, apply the [fresh installation schema](database/laundryflow_schema.sql) once. Follow the [API and authentication setup](server/README.md) for existing installations and server configuration.
+Use Node.js 22.12 or newer. For a new database, apply the [fresh installation schema](database/laundryflow_schema.sql) once. Apply [the security tables](database/security.sql) on both new and existing installations before starting the API. Follow the [API and authentication setup](server/README.md) for server configuration.
 
 1. Start the API in one terminal with `npm ci --prefix server` followed by `npm --prefix server run dev`.
 2. Start the frontend in another terminal with `npm ci` followed by `npm run dev`.
 3. Open [Sign in](http://localhost:5173/login) for admin or staff access. Customers can use [Track order](http://localhost:5173/track) without an account.
 
 Use separate fresh tabs to sign in as admin and staff. Each tab keeps its own session across refreshes. Duplicating an existing tab can copy its session.
+
+Admins must set up an authenticator app on first sign-in and enter its six-digit code on subsequent sign-ins. Staff continue to use their email and password. Inactive sessions sign out after 30 minutes.
 
 ## MVP release checks
 
@@ -147,6 +149,7 @@ Before releasing, use a test shop and inbox to verify these workflows.
 
 - Invite a staff member, set a password from the latest email, sign in, then test password recovery. Deactivate the staff member and confirm the next private request is denied. Reactivate and sign in again.
 - Sign in as admin and staff in separate tabs. Verify that signing out of one leaves the other active and staff cannot access admin reports.
+- Verify admin enrollment with a test authenticator. Check a second login, admin password recovery, and sign-out after inactivity.
 - Register a customer, receive an order priced by weight, record a partial payment, then collect the balance. Follow the order through processing, pickup and release. Compare the order details, payment history and Manila-date report totals.
 - Scan the QR code on a phone. Confirm that tracking shows progress, balance and pickup instructions without contact details. Check both mobile menus while scrolling and page through Recent Sales.
 
