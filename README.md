@@ -139,7 +139,7 @@ Use Node.js 22.12 or newer. For a new database, apply the [fresh installation sc
 
 Use separate fresh tabs to sign in as admin and staff. Each tab keeps its own session across refreshes. Duplicating an existing tab can copy its session.
 
-Admins must set up an authenticator app on first sign-in and enter its six-digit code on subsequent sign-ins. Staff continue to use their email and password. Inactive sessions sign out after 30 minutes.
+Admins and staff sign in with email and password. Admins who already have a verified authenticator also enter a six-digit code. Inactive sessions sign out after 30 minutes.
 
 ## MVP release checks
 
@@ -149,7 +149,7 @@ Before releasing, use a test shop and inbox to verify these workflows.
 
 - Invite a staff member, set a password from the latest email, sign in, then test password recovery. Deactivate the staff member and confirm the next private request is denied. Reactivate and sign in again.
 - Sign in as admin and staff in separate tabs. Verify that signing out of one leaves the other active and staff cannot access admin reports.
-- Verify admin enrollment with a test authenticator. Check a second login, admin password recovery, and sign-out after inactivity.
+- Verify password-only admin login, password recovery and sign-out after inactivity. Confirm that an admin with an existing verified authenticator still needs a code.
 - Register a customer, receive an order priced by weight, record a partial payment, then collect the balance. Follow the order through processing, pickup and release. Compare the order details, payment history and Manila-date report totals.
 - Scan the QR code on a phone. Confirm that tracking shows progress, balance and pickup instructions without contact details. Check both mobile menus while scrolling and page through Recent Sales.
 
