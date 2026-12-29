@@ -7,7 +7,6 @@ import {
   faKey,
   faChartLine,
   faCreditCard,
-  faComments,
   faGaugeHigh,
   faGear,
   faClipboardList,
@@ -32,7 +31,6 @@ const navigationItems = [
 
 const accountItems = [
   { label: 'Change password', href: '/change-password', icon: faKey },
-  { label: 'Customer Feedback', href: '#customer-feedback', icon: faComments },
 ]
 
 export default function Sidebar({ account, onLogout, theme, onToggleTheme, activePage }) {
