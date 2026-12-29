@@ -79,7 +79,7 @@ function createAuth(
       if (!account) return null;
       if (account.admin_id) {
         const enrolled = user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
-        if (!enrolled || aal !== "aal2") return { mfa: enrolled ? "verify" : "enroll" };
+        if (enrolled && aal !== "aal2") return { mfa: "verify" };
         return { role: "admin", id: account.admin_id, name: account.name };
       }
       if (account.staff_id)
