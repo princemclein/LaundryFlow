@@ -1,0 +1,10 @@
+{
+  "installCommand": "npm ci && npm ci --prefix server",
+  "functions": {
+    "api/handler.js": { "includeFiles": "server/prod-ca-2021.crt" }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/handler" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
